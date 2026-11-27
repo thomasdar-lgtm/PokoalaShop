@@ -18,6 +18,7 @@ Exports fournis par Thomas, utilisés pour les tests Playwright (jamais lus par 
 - `t_lot_extension.py` (4.89) : « Cartes du lot » — nom/code d'extension seul, comptes comparés au stock, tri par numéro, collisions (`mew`, `arceus`), limite (abaissée à 50 pour l'éprouver), « + » depuis la section extension.
 - `t_canal.py` (4.90) : canal de vente — anciens lots = Vinted Thomas sans écriture, vente simple (Main propre), présélection mémorisée, vente multiple (appui long, Vinted Cindy), Modifier (pas d'écriture si inchangé), filtre et totaux de l'historique, fiche, export CSV. À la souris, le clic suivant un appui long est absorbé (`suppressClick`) : le test le consomme par un clic neutre.
 - `t_mcd26.py` (4.91) : Collection McDonald's 2026 — recherche (FR, EN, code), grille de 15, variantes (Normale / Holo), aucune demande d'image.
+- `t_me6_noms.py` (4.93) : recherche Stock par nom anglais des dresseurs/énergies de Règne Delta.
 - Pièges : enregistrer la route « tout le reste » AVANT celle de googleapis (la dernière route gagne) ; viewport ≥ 600 px de petit côté (sinon `#rotMsg` bloque les clics) ; l'erreur JS `google is not defined` vient du faux script GIS vide.
 
 ## Constats sur l'export des lots du 07/11 (non corrigés)
