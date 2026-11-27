@@ -880,7 +880,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '4.93';
+var APP_VERSION = '4.94';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -1294,6 +1294,7 @@ async function boot(){
   /* nouvelles cartes : une seule requete, en arriere-plan, sans bloquer */
   xLoad();
   setTimeout(function(){ majCartes(false); }, 6000);
+  setTimeout(function(){ tcgNettoyer().catch(function(){}); }, 3000);
   setTimeout(function(){ tcgVerifier(false); }, 9000);
 
   /* toujours annuler avant d'installer : un second passage dans boot()
@@ -3994,11 +3995,29 @@ var NO_PTCG = { mep:1, mcd26:1 };
    des que l'extension ET l'image de sa 1re carte repondent, l'extension
    bascule sur TCGdex, et les copies provisoires ou en echec sont retirees du
    cache des images pour que les nouveaux scans s'affichent tout de suite. */
-var TCG_ATTENTE = {
-  me6: { t: 'me06', nom: 'Règne Delta', g1: 'https://assets.tcgdex.net/fr/me/me06/001',
-         src: 'https://pika-collect.fr/img/card-images/me06/%03d-480.webp',
-         purge: ['pika-collect.fr/img/card-images/me06/', 'assets.tcgdex.net/fr/me/me06/', 'assets.tcgdex.net/univ/me/me06/'] }
+/* Modele d'entree : me6: { t:'me06', nom:'Regne Delta', g1:'https://assets.tcgdex.net/fr/me/me06/001',
+   src:'https://pika-collect.fr/img/card-images/me06/%03d-480.webp', purge:[...] } */
+var TCG_ATTENTE = {};
+/* 4.94 : extensions sorties de l'attente (TCGdex a publie : me6 le 27/11).
+   Un appareil qui n'a pas encore bascule garde peut-etre en cache des copies
+   provisoires ou des echecs TCGdex d'avant la publication : tcgNettoyer les
+   retire une seule fois, puis note l'extension comme basculee. */
+var TCG_FINIS = {
+  me6: ['pika-collect.fr/img/card-images/me06/', 'assets.tcgdex.net/fr/me/me06/', 'assets.tcgdex.net/univ/me/me06/']
 };
+async function tcgNettoyer(){
+  var ok = tcgOk(), fait = false;
+  for(var sid in TCG_FINIS){
+    if(ok[sid]) continue;
+    await tcgPurger(TCG_FINIS[sid]);
+    ok[sid] = 'nettoyé ' + new Date().toISOString();
+    fait = true;
+  }
+  if(fait){
+    try{ localStorage.setItem(LS + 'tcgok', JSON.stringify(ok)); }catch(e){}
+    if(tab === 'stock') render();
+  }
+}
 var TCG_INTERVALLE = 3600 * 1000;
 function tcgOk(){ try{ return JSON.parse(localStorage.getItem(LS + 'tcgok') || '{}') || {}; }catch(e){ return {}; } }
 function tcgPret(sid){ return !!tcgOk()[sid]; }
