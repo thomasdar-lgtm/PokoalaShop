@@ -1,4 +1,4 @@
-# PoKoalaShop — brief de reprise (v4.90, 15/11/2026)
+# PoKoalaShop — brief de reprise (v4.91, 27/11/2026)
 
 > Fichier chargé automatiquement à chaque session. **À mettre à jour à chaque version** (repères, constantes, en attente), dans le même commit que `index.html`.
 
@@ -34,7 +34,7 @@
 
 ## 4. Architecture générale
 ### Constantes clés
-`APP_VERSION '4.90'` · `CARDS_VER '17'` · `SETS_VER '19'` · `FAM_VER '11'` · `ESP_VER '2'` · `PREFIX 'pks_'` · `SOLO 'cindy'` · `POLL_MS 45000` · `RELECT_MAX 10 min` · `BAK_KEEP 10`, `BAK_EVERY 6 h` · `TCGDEX 'https://api.tcgdex.net/v2/fr'`.
+`APP_VERSION '4.91'` · `CARDS_VER '18'` · `SETS_VER '20'` · `FAM_VER '11'` · `ESP_VER '2'` · `PREFIX 'pks_'` · `SOLO 'cindy'` · `POLL_MS 45000` · `RELECT_MAX 10 min` · `BAK_KEEP 10`, `BAK_EVERY 6 h` · `TCGDEX 'https://api.tcgdex.net/v2/fr'`.
 - Les fichiers de données sont chargés avec `?v=<VER>` : modifier un fichier de données ⇒ incrémenter la constante correspondante.
 
 ### Service worker (sw.js)
@@ -110,7 +110,8 @@
 - **Contrôle d'intégrité des `cards/`** (4.88, à refaire après tout ajout) : aucun identifiant en double (dans et entre fichiers) ; numéro de l'identifiant = `u` (zéros de tête ignorés ; seule exception légitime : `cel25c-<n>_A…`) ; `pks_names.json` sans doublon dans une liste ni identifiant inconnu. Corrigé le 08/11 : entrée parasite `zsv10pt5-80` « Lançargot » (u 60) retirée de Foudre Noire, et de la clé `lancargot` de `pks_names.json`.
 
 ## 9. En attente
-- Règne Delta (me6, DLR, 141 cartes) : scans provisoires pika-collect depuis 4.82, bascule automatique sur TCGdex dès publication (voir § 7). Après la bascule : retirer la source provisoire, ajouter les noms EN manquants de 16 dresseurs/énergies.
+- Règne Delta (me6, DLR, 141 cartes) : scans provisoires pika-collect depuis 4.82. **TCGdex FR a publié me06 (vérifié le 27/11, `cards[0].image` = `g1`, image 200)** : l'app bascule seule. Reste à faire : retirer l'entrée de `TCG_ATTENTE` et l'hôte pika, ajouter les noms EN manquants de 16 dresseurs/énergies (TCGdex EN a me06).
+- **Collection McDonald's 2026** (`mcd26`, code `M26`, sortie FR le 24/11/2026, 15 cartes) ajoutée à la main en 4.91, **sans scan** (`g` vide, `mcd26` dans `NO_PTCG` : aucune demande d'image). Liste FR/EN et 7 holos (n° 2, 3, 4, 5, 6, 8, 12 : `v:4` ; autres `v:1`) d'après les sites spécialisés (Pokémon n'a pas dit lesquelles sont brillantes). Absente de TCGdex au 27/11 (dernière : `2024sv`). Quand TCGdex la publiera, `majCartes` affichera « Nouvelle extension à intégrer : Collection McDonald's 2026 » : **garder nos identifiants `mcd26-N`** (le stock y est rattaché), poser `t` = identifiant TCGdex dans `pks_sets.json`, remplir `g` des 15 cartes, retirer `mcd26` de `NO_PTCG`.
 - Côté Thomas/Cindy : donner le nom du Pokémon dont Cindy a saisi 2 Pokéball non pris en compte (à chercher dans le journal) ; vérifier que le total « Exemplaires » est identique sur les 3 appareils ; relancer l'analyse holo dans 1–2 semaines (la ligne « Normale encore cochée sans exemplaire » doit rester à 0).
 - **Foudre Noire n°80 (Fossile Plaque Ancien)** : la tablette a 2 exemplaires Normale NM saisis sur `zsv10pt5-80` (avant le journal, donc sans trace de date). Jusqu'en 4.87 une fausse « Lançargot » portait aussi cet identifiant : ces 2 exemplaires ont pu être saisis en croyant toucher Lançargot. Stock non modifié ; à vérifier physiquement par Thomas.
 - Ixon de Galar : le journal montre +2 Pokéball saisis sur la tablette le 16/09 à 18:32 (probables erreurs de clic), puis −2 sur le S25.
@@ -118,4 +119,4 @@
 - **Changements d'identifiant d'appareil (01/11, 02/11, 06/11)** : cause = effacement des données de Chrome sur le S25 (pour le dev de Koalarcade). Toutes les PWA `thomasdar-lgtm.github.io` partagent le même stockage local : effacer les données du site efface aussi PoKoalaShop (identifiant, nom, saisies non envoyées). Consigne donnée : tester les autres apps en navigation privée. S25 actuel = `mw4pmh3rylp1ug`, renommé « S25 » à la main avant la 4.80 (donc déjà une trace sur Drive : pas de question, comportement normal). Deux couches « S25 » coexistent (`mvz6xb9bmb5lvt` jusqu'au 05/11, `mw4pmh3rylp1ug` ensuite) : additionnées, aucun impact sur les totaux.
 
 ## 10. Repères de versions récentes
-4.52 journal mensuel · 4.60 fiabilisation des listes Stock · 4.69–4.70 réorganisation de Compte · 4.71 mises à jour sur accord · 4.74 portrait · 4.77 vérification des nouvelles cartes · 4.78 Règne Delta · 4.79 export du stock · 4.80 reprise d'identité · 4.81 nom de l'appareil verrouillé · 4.82 scans provisoires Règne Delta + bascule TCGdex · 4.83 geste retour · 4.84 en-tête fixe de la fiche carte · 4.85 poignée fixe aussi · 4.86 plus de demandes pokemon.fr pour EV07–EV10 · 4.87 le retour efface la recherche · 4.88 carte parasite Foudre Noire + fiche en haute définition · 4.89 cartes du lot par extension · **4.90 canal de vente (actuelle)**.
+4.52 journal mensuel · 4.60 fiabilisation des listes Stock · 4.69–4.70 réorganisation de Compte · 4.71 mises à jour sur accord · 4.74 portrait · 4.77 vérification des nouvelles cartes · 4.78 Règne Delta · 4.79 export du stock · 4.80 reprise d'identité · 4.81 nom de l'appareil verrouillé · 4.82 scans provisoires Règne Delta + bascule TCGdex · 4.83 geste retour · 4.84 en-tête fixe de la fiche carte · 4.85 poignée fixe aussi · 4.86 plus de demandes pokemon.fr pour EV07–EV10 · 4.87 le retour efface la recherche · 4.88 carte parasite Foudre Noire + fiche en haute définition · 4.89 cartes du lot par extension · 4.90 canal de vente · **4.91 Collection McDonald's 2026 (actuelle)**.
