@@ -36,6 +36,11 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('http://127.0.0.1:8775/index.html'); pg.wait_for_timeout(7000)
     pg.click('.nv[data-t="stock"]'); pg.wait_for_timeout(1500)
+    # 4.92 : rangee avec les autres collections McDonald's (titre de serie puis extensions)
+    ordre=pg.evaluate("""(function(){var o=[];document.querySelectorAll('#view .stkSerie, #view .stkSet[data-stkset]').forEach(function(x){
+      o.push(x.hasAttribute('data-stkset')?x.getAttribute('data-stkset'):'['+x.textContent.trim()+']');});return o;})()""")
+    j=[k for k,v in enumerate(ordre) if v.startswith('[McDonald')]
+    print('titres « McDonald\'s » :',len(j),'| suite :',ordre[j[0]:j[0]+4] if j else ordre[:8])
     print('extension en tête de liste :',pg.eval_on_selector_all('.stkSet[data-stkset]','e=>e.slice(0,2).map(x=>x.getAttribute("data-stkset")+" "+x.textContent.replace(/\\s+/g," ").trim().slice(0,60))'))
     for saisie in ['Mimiqui','Mimikyu','Superdofin m26','ronflex m26']:
         pg.fill('#q',''); pg.locator('#q').press_sequentially(saisie,delay=40); pg.wait_for_timeout(1500)
