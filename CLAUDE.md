@@ -1,4 +1,4 @@
-# PoKoalaShop — brief de reprise (v4.91, 27/11/2026)
+# PoKoalaShop — brief de reprise (v4.92, 27/11/2026)
 
 > Fichier chargé automatiquement à chaque session. **À mettre à jour à chaque version** (repères, constantes, en attente), dans le même commit que `index.html`.
 
@@ -34,7 +34,7 @@
 
 ## 4. Architecture générale
 ### Constantes clés
-`APP_VERSION '4.91'` · `CARDS_VER '18'` · `SETS_VER '20'` · `FAM_VER '11'` · `ESP_VER '2'` · `PREFIX 'pks_'` · `SOLO 'cindy'` · `POLL_MS 45000` · `RELECT_MAX 10 min` · `BAK_KEEP 10`, `BAK_EVERY 6 h` · `TCGDEX 'https://api.tcgdex.net/v2/fr'`.
+`APP_VERSION '4.92'` · `CARDS_VER '18'` · `SETS_VER '21'` · `FAM_VER '11'` · `ESP_VER '2'` · `PREFIX 'pks_'` · `SOLO 'cindy'` · `POLL_MS 45000` · `RELECT_MAX 10 min` · `BAK_KEEP 10`, `BAK_EVERY 6 h` · `TCGDEX 'https://api.tcgdex.net/v2/fr'`.
 - Les fichiers de données sont chargés avec `?v=<VER>` : modifier un fichier de données ⇒ incrémenter la constante correspondante.
 
 ### Service worker (sw.js)
@@ -103,7 +103,7 @@
 
 ## 8. Ajouter une extension (procédure Règne Delta, 4.78)
 1. `cards/<id>.json` : objets `{i:'me6-N', n: nom FR (« ex » → « -ex »), e: nom EN ou '', u:'N', s:'me6', r: rareté en anglais, g: 'https://assets.tcgdex.net/fr/me/me06/%03d', v: 3 ou 4, d:1}`.
-2. `pks_sets.json` : insérer en tête `{id, name, serie, date, code, syms:[…], n, t:'me06'}` et ajouter n à `cardCount`.
+2. `pks_sets.json` : insérer `{id, name, serie, date, code, syms:[…], n, t:'me06'}` **en tête de sa série** (la liste du Stock suit l'ordre du fichier et ouvre un titre de série à chaque changement de `serie` : une extension placée ailleurs crée un second titre ; ex. `mcd26` juste avant `2024sv`, corrigé en 4.92) et ajouter n à `cardCount`.
 3. `pks_names.json` : ajouter les clés FR/EN normalisées.
 4. Incrémenter `SETS_VER` et `CARDS_VER`, version app, puis pousser (données → sw.js → index.html).
 - Attention aux collisions de normalisation (Nidoran♀ / Nidoran♂ : corrigées à la main).
@@ -119,4 +119,4 @@
 - **Changements d'identifiant d'appareil (01/11, 02/11, 06/11)** : cause = effacement des données de Chrome sur le S25 (pour le dev de Koalarcade). Toutes les PWA `thomasdar-lgtm.github.io` partagent le même stockage local : effacer les données du site efface aussi PoKoalaShop (identifiant, nom, saisies non envoyées). Consigne donnée : tester les autres apps en navigation privée. S25 actuel = `mw4pmh3rylp1ug`, renommé « S25 » à la main avant la 4.80 (donc déjà une trace sur Drive : pas de question, comportement normal). Deux couches « S25 » coexistent (`mvz6xb9bmb5lvt` jusqu'au 05/11, `mw4pmh3rylp1ug` ensuite) : additionnées, aucun impact sur les totaux.
 
 ## 10. Repères de versions récentes
-4.52 journal mensuel · 4.60 fiabilisation des listes Stock · 4.69–4.70 réorganisation de Compte · 4.71 mises à jour sur accord · 4.74 portrait · 4.77 vérification des nouvelles cartes · 4.78 Règne Delta · 4.79 export du stock · 4.80 reprise d'identité · 4.81 nom de l'appareil verrouillé · 4.82 scans provisoires Règne Delta + bascule TCGdex · 4.83 geste retour · 4.84 en-tête fixe de la fiche carte · 4.85 poignée fixe aussi · 4.86 plus de demandes pokemon.fr pour EV07–EV10 · 4.87 le retour efface la recherche · 4.88 carte parasite Foudre Noire + fiche en haute définition · 4.89 cartes du lot par extension · 4.90 canal de vente · **4.91 Collection McDonald's 2026 (actuelle)**.
+4.52 journal mensuel · 4.60 fiabilisation des listes Stock · 4.69–4.70 réorganisation de Compte · 4.71 mises à jour sur accord · 4.74 portrait · 4.77 vérification des nouvelles cartes · 4.78 Règne Delta · 4.79 export du stock · 4.80 reprise d'identité · 4.81 nom de l'appareil verrouillé · 4.82 scans provisoires Règne Delta + bascule TCGdex · 4.83 geste retour · 4.84 en-tête fixe de la fiche carte · 4.85 poignée fixe aussi · 4.86 plus de demandes pokemon.fr pour EV07–EV10 · 4.87 le retour efface la recherche · 4.88 carte parasite Foudre Noire + fiche en haute définition · 4.89 cartes du lot par extension · 4.90 canal de vente · 4.91 Collection McDonald's 2026 · **4.92 McDonald's 2026 rangée avec sa série (actuelle)**.
