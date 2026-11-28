@@ -880,7 +880,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '4.94';
+var APP_VERSION = '4.95';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -4073,8 +4073,28 @@ async function tcgPurger(motifs){
   }catch(e){}
 }
 
+/* 4.95 : extension ajoutee a la main, absente de TCGdex (pas d'identifiant
+   TCGdex connu, donc pas de bascule automatique) : scans Pokecardex.
+   mcd26 : au 28/11 Pokecardex n'a que les scans ANGLAIS (le chemin /FR/
+   renvoie l'image US, octet pour octet) ; on demande /FR/ pour profiter
+   des scans francais s'ils arrivent. md = 214x299 (vignettes), hd = 444x620.
+   A remplacer par TCGdex des sa publication (voir CLAUDE.md, En attente). */
+var IMG_PROV = {
+  mcd26: 'https://pokecardex-scans.b-cdn.net/sets/M26/FR/%n.jpg?class='
+};
+function imgProv(c, big){
+  var m = IMG_PROV[c.s];
+  if(!m || c.u == null) return '';
+  return m.replace('%n', String(parseInt(c.u, 10))) + (big ? 'hd' : 'md');
+}
 function cardSrcs(c, big){
   var l = [];
+  var pcx = imgProv(c, big);
+  if(pcx){
+    l.push(pcx);
+    if(big) l.push(imgProv(c, false));
+    return l;
+  }
   var prov = tcgProvisoire(c);
   if(prov && !tcgPret(c.s)){
     /* TCGdex pas encore publie : source provisoire seule, puis le secours anglais */
