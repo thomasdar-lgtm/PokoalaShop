@@ -1,4 +1,4 @@
-"""4.91 : Collection McDonald's 2026 (mcd26, M26) ajoutée à la main.
+"""4.91 / 4.95 : Collection McDonald's 2026 (mcd26, M26) ajoutée à la main.
 Recherche Stock (nom FR, nom EN, code), grille de l'extension, variantes,
 aucune demande d'image vouée à l'échec, « Cartes du lot ». python3 test/t_mcd26.py"""
 import json, re, os, threading, http.server, functools
@@ -30,6 +30,7 @@ def autre(r):
 with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':412,'height':860},is_mobile=True,has_touch=True,service_workers='block')
     ctx.route(re.compile(r'https://(?!127).*'),autre)
+    ctx.route('**/pokecardex-scans.b-cdn.net/**',lambda r:(IMG.append(r.request.url),r.continue_()))   # 4.95 : vrai serveur
     ctx.route('**/www.googleapis.com/**',drive)
     ctx.route('**/accounts.google.com/**',lambda r:r.fulfill(status=200,body=''))
     ctx.add_init_script("localStorage.setItem('pks_tk',JSON.stringify({t:'TOK',e:Date.now()+3600e3}));localStorage.setItem('pks_who','cindy');localStorage.setItem('pks_dev','mvdtytc1vf7kr7');localStorage.setItem('pks_devnom','Oppo');")
@@ -50,11 +51,18 @@ with sync_playwright() as p:
     pg.click('.stkSet[data-stkset="mcd26"]'); pg.wait_for_timeout(1500)
     ids=pg.eval_on_selector_all('[data-stkid]','e=>e.map(x=>x.getAttribute("data-stkid"))')
     print('grille M26 :',len(ids),'cartes',ids[:3],'…')
+    pg.wait_for_timeout(2500)
+    vig=pg.evaluate("""(function(){var a=[].slice.call(document.querySelectorAll('[data-stkid^="mcd26-"] img'));
+      return [a.length,a.filter(function(i){return i.complete&&i.naturalWidth>0}).length,a[0]?a[0].naturalWidth+'x'+a[0].naturalHeight:'',a[0]?a[0].currentSrc:''];})()""")
+    print('  vignettes : %d images, %d affichées, %s, %s'%tuple(vig))
     for cid in ['mcd26-1','mcd26-5']:
         pg.locator('[data-stkid="%s"]'%cid).first.click(); pg.wait_for_timeout(900)
         print('  fiche %s : %s | variantes : %s'%(cid,pg.inner_text('#sheet .shHd2').replace('\n',' '),sorted(set(pg.eval_on_selector_all('#sheet [data-stkd]','e=>e.map(x=>x.getAttribute("data-stkd").split("|")[1])')))))
+        pg.wait_for_function("(function(){var i=document.querySelector('#sheet .shImg');return i&&i.complete&&i.naturalWidth>0})()",timeout=20000)
+        print('    image de la fiche :',pg.eval_on_selector('#sheet .shImg','i=>i.naturalWidth+"x"+i.naturalHeight+" "+i.currentSrc'))
         pg.click('#shBack'); pg.wait_for_timeout(500)
-    print('demandes d\'images M26 :',IMG)
+    autres=[u for u in IMG if 'pokecardex-scans' not in u]
+    print('demandes d\'images M26 : Pokécardex %d | autres sources %s'%(len(IMG)-len(autres),autres))
     print('erreurs JS :',[e for e in errs if 'google is not defined' not in e])
     b.close()
 srv.shutdown()
