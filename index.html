@@ -474,6 +474,19 @@ padding:5px 9px;border-top:1px solid var(--bd)}
 color:var(--tx);font-size:14px;font-weight:800;cursor:pointer;flex:none;line-height:1;padding:0}
 .shVrC .qv{min-width:16px;text-align:center;font-size:12.5px;font-weight:900;flex:none}
 .stkWarn{background:rgba(210,153,34,.11);border:1px solid rgba(210,153,34,.34);color:#d29922;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:600;margin-bottom:11px;line-height:1.4}
+.plcB{display:flex;flex-direction:column;align-items:center;width:100%;background:var(--surf);border:1px solid var(--bd);border-radius:11px;padding:10px;margin-bottom:12px;color:var(--tx);font-size:14px;font-weight:700;cursor:pointer}
+.plcB span{font-size:11px;font-weight:600;color:var(--tx3);margin-top:2px}
+.plcBar{display:flex;gap:8px;padding:0 18px 11px}.plcBar .bS{flex:1;padding:10px}
+.plcG{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px;padding:0 18px 12px}
+.plcI{position:relative;border:2px solid var(--bd);border-radius:10px;padding:5px;cursor:pointer;opacity:.45;background:var(--surf2)}
+.plcI.on{opacity:1;border-color:var(--red)}
+.plcI img{width:100%;aspect-ratio:600/825;object-fit:contain;display:block;border-radius:5px}
+.plcI small{display:block;text-align:center;font-size:10.5px;font-weight:700;color:var(--tx2);margin-top:4px;line-height:1.25}
+.plcC{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.45)}
+.plcI.on .plcC{background:var(--red)}
+.plcI.on .plcC::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.plcR{display:flex;flex-direction:column;gap:10px;padding:0 18px 12px}
+.plcR img{width:100%;height:auto;border-radius:8px;border:1px solid var(--bd)}
 .stkTot{gap:0;padding:0}
 .stkTot .cell{flex:1;min-width:0;position:relative;padding:11px 13px;cursor:pointer;text-align:left}
 .stkTot .cell:active{background:var(--surf2)}
@@ -880,7 +893,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '4.95';
+var APP_VERSION = '4.96';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -6052,6 +6065,11 @@ async function stkRenderSearch(q){
   }
   for(var go in grpOui) grpOui[go].sort(parNumero);
   for(var gn in grpNon) grpNon[gn].sort(parNumero);
+  /* 4.96 : cartes en stock dans l'ordre affiche, pour les planches photos */
+  stkPlcListe = [];
+  for(var op=0;op<order.length;op++) if(grpOui[order[op]]) stkPlcListe = stkPlcListe.concat(grpOui[order[op]]);
+  stkPlcNom = (stkMemb && stkMemb !== STK_TOUS) ? stkMemb : P.nom;
+  if(stkPlcListe.length) h += '<button class="plcB" data-plcopen="1">Photos pour Vinted<span>' + stkPlcListe.length + ' carte' + (stkPlcListe.length > 1 ? 's' : '') + ' en stock</span></button>';
   var sections = [];
   if(withQ.length) sections.push({ t: 'En stock', g: grpOui });
   sections.push({ t: withQ.length ? 'Autres cartes' : '', g: grpNon });
@@ -6087,6 +6105,181 @@ async function stkRenderSearch(q){
   }
   }
   stkView(h + '</div>');
+}
+
+/* ---- 4.96 : planches photos des cartes en stock (pour Vinted) ----
+   Une case par carte (une seule image meme si plusieurs variantes), un
+   bandeau sous chaque carte avec les variantes en stock. Jusqu'a 6 cartes :
+   une planche ; au-dela, des planches de 9. Images en haute definition,
+   lues en CORS (sinon le canevas serait verrouille) : pokemon.fr n'envoie
+   pas l'en-tete CORS, il est ignore. */
+var stkPlcListe = [], stkPlcNom = '', plcSel = {}, plcBlobs = [], plcUrls = [];
+var PLC_W = 600, PLC_H = 825, PLC_BD = 118, PLC_G = 24;
+function plcVariantes(c){
+  var r = [];
+  for(var i=0;i<VAR_ORDRE.length;i++) if(stkVarQ(c.i, VAR_ORDRE[i]) > 0) r.push(VAR_FULL[VAR_ORDRE[i]]);
+  return r.join(' + ');
+}
+function plcSources(c){
+  return cardSrcs(c, true).filter(function(u){ return u.indexOf('assets.pokemon.com') < 0; });
+}
+async function plcImage(c){
+  var l = plcSources(c);
+  for(var i=0;i<l.length;i++){
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+    try{
+      var r = await fetch(l[i], { mode: 'cors', signal: ctl ? ctl.signal : undefined });
+      if(!r.ok) throw new Error('http ' + r.status);
+      var bl = await r.blob();
+      if(!/^image\//.test(bl.type || 'image/')) throw new Error('type');
+      var bm = await createImageBitmap(bl);
+      if(bm.width < 120){ bm.close && bm.close(); throw new Error('petite'); }
+      clearTimeout(tm);
+      return bm;
+    }catch(e){ clearTimeout(tm); }
+  }
+  return null;
+}
+function plcCoupe(ctx, t, w){
+  if(ctx.measureText(t).width <= w) return t;
+  while(t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1);
+  return t + '…';
+}
+function plcDessiner(items, cols){
+  var rows = Math.ceil(items.length / cols);
+  var W = PLC_G + cols * (PLC_W + PLC_G), H = PLC_G + rows * (PLC_H + PLC_BD + PLC_G);
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var x = cv.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  for(var i=0;i<items.length;i++){
+    var it = items[i], cx = PLC_G + (i % cols) * (PLC_W + PLC_G), cy = PLC_G + Math.floor(i / cols) * (PLC_H + PLC_BD + PLC_G);
+    var bm = it.bm, k = Math.min(PLC_W / bm.width, PLC_H / bm.height);
+    var dw = Math.round(bm.width * k), dh = Math.round(bm.height * k);
+    x.drawImage(bm, cx + Math.round((PLC_W - dw) / 2), cy + Math.round((PLC_H - dh) / 2), dw, dh);
+    x.fillStyle = '#f1f2f5'; x.fillRect(cx, cy + PLC_H + 8, PLC_W, PLC_BD - 8);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#111111'; x.font = '800 40px system-ui, -apple-system, Roboto, sans-serif';
+    x.fillText(plcCoupe(x, it.v, PLC_W - 24), cx + PLC_W / 2, cy + PLC_H + 46);
+    x.fillStyle = '#555b66'; x.font = '600 25px system-ui, -apple-system, Roboto, sans-serif';
+    x.fillText(plcCoupe(x, it.s, PLC_W - 24), cx + PLC_W / 2, cy + PLC_H + 92);
+  }
+  return new Promise(function(ok){ cv.toBlob(function(b){ ok(b); }, 'image/jpeg', 0.92); });
+}
+function plcLibere(){
+  for(var i=0;i<plcUrls.length;i++){ try{ URL.revokeObjectURL(plcUrls[i]); }catch(e){} }
+  plcUrls = []; plcBlobs = [];
+}
+function plcNb(){ var n = 0; for(var k in plcSel) if(plcSel[k]) n++; return n; }
+function plcMajBouton(){
+  var b = $('plc_go'), n = plcNb();
+  if(b){ b.disabled = !n; b.textContent = n ? 'Créer les planches (' + n + ')' : 'Coche au moins une carte'; }
+}
+function plcOuvrir(){
+  if(!stkPlcListe.length) return;
+  plcLibere();
+  plcSel = {};
+  for(var i=0;i<stkPlcListe.length;i++) plcSel[stkPlcListe[i].i] = 1;
+  openSheet('<div class="shHd"><div class="shT">Photos pour Vinted</div><button class="shC" id="plc_x" aria-label="Fermer">×</button></div>' +
+            '<div id="plc_z"></div>');
+  $('plc_x').onclick = closeSheet;
+  plcChoix();
+}
+function plcChoix(){
+  var z = $('plc_z'); if(!z) return;
+  var h = '<div class="shS">Coche les cartes à mettre sur les planches. Le bandeau sous chaque carte indique les variantes en stock.</div>' +
+          '<div class="plcBar"><button class="bS" id="plc_all">Tout cocher</button><button class="bS" id="plc_none">Tout décocher</button></div>' +
+          '<div class="plcG">';
+  for(var i=0;i<stkPlcListe.length;i++){
+    var c = stkPlcListe[i];
+    h += '<div class="plcI' + (plcSel[c.i] ? ' on' : '') + '" data-plc="' + esc(c.i) + '">' + cardImg(c, '') +
+         '<span class="plcC"></span><small>' + esc(plcVariantes(c)) + '</small></div>';
+  }
+  h += '</div><div class="shF"><button class="bP" id="plc_go"></button></div>';
+  z.innerHTML = h;
+  plcMajBouton();
+  $('plc_all').onclick = function(){ for(var i=0;i<stkPlcListe.length;i++) plcSel[stkPlcListe[i].i] = 1; plcChoix(); };
+  $('plc_none').onclick = function(){ plcSel = {}; plcChoix(); };
+  $('plc_go').onclick = plcCreer;
+}
+document.addEventListener('click', function(e){
+  var o = e.target.closest && e.target.closest('[data-plcopen]');
+  if(o && tab === 'stock'){ plcOuvrir(); return; }
+  var t = e.target.closest && e.target.closest('[data-plc]');
+  if(!t || !sheetOpen) return;
+  var id = t.getAttribute('data-plc');
+  plcSel[id] = plcSel[id] ? 0 : 1;
+  t.classList.toggle('on', !!plcSel[id]);
+  plcMajBouton();
+});
+async function plcCreer(){
+  var z = $('plc_z'); if(!z) return;
+  var cartes = stkPlcListe.filter(function(c){ return plcSel[c.i]; });
+  if(!cartes.length) return;
+  z.innerHTML = '<div class="ph" id="plc_ph">Préparation des images… 0 / ' + cartes.length + '</div>';
+  var bms = new Array(cartes.length), fait = 0, suiv = 0;
+  async function ouvrier(){
+    while(suiv < cartes.length){
+      var k = suiv++;
+      bms[k] = await plcImage(cartes[k]);
+      fait++;
+      var ph = $('plc_ph'); if(ph) ph.textContent = 'Préparation des images… ' + fait + ' / ' + cartes.length;
+    }
+  }
+  await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
+  if(!$('plc_z')){ bms.forEach(function(b){ if(b && b.close) b.close(); }); return; }
+  var items = [], sans = 0;
+  for(var i=0;i<cartes.length;i++){
+    var c = cartes[i];
+    if(!bms[i]){ sans++; continue; }
+    var si = setInfo(c.s);
+    items.push({ bm: bms[i], v: plcVariantes(c) || 'Normale', s: c.n + ' · N° ' + c.u + (si ? ' · ' + si.name : '') });
+  }
+  plcLibere();
+  if(!items.length){
+    $('plc_z').innerHTML = '<div class="pkE">Aucune image disponible pour ces cartes.</div><div class="shF"><button class="bS" id="plc_back">Retour</button></div>';
+    $('plc_back').onclick = plcChoix;
+    return;
+  }
+  var paquets = [];
+  if(items.length <= 6) paquets.push({ l: items, cols: Math.min(3, items.length) });
+  else for(var p=0;p<items.length;p+=9) paquets.push({ l: items.slice(p, p + 9), cols: 3 });
+  for(var q=0;q<paquets.length;q++){
+    var $ph = $('plc_ph'); if($ph) $ph.textContent = 'Création des planches… ' + (q + 1) + ' / ' + paquets.length;
+    var b = await plcDessiner(paquets[q].l, paquets[q].cols);
+    if(b){ plcBlobs.push(b); plcUrls.push(URL.createObjectURL(b)); }
+  }
+  items.forEach(function(it){ if(it.bm.close) it.bm.close(); });
+  z = $('plc_z'); if(!z) { plcLibere(); return; }
+  var base = 'PoKoalaShop_' + (norm(stkPlcNom) || 'cartes');
+  var h = '<div class="shS">' + plcBlobs.length + ' planche' + (plcBlobs.length > 1 ? 's' : '') + ' · ' + items.length + ' carte' + (items.length > 1 ? 's' : '') + '</div>';
+  if(sans) h += '<div class="stkWarn" style="margin:0 18px 11px">' + sans + ' carte' + (sans > 1 ? 's' : '') + ' sans image disponible, laissée' + (sans > 1 ? 's' : '') + ' de côté.</div>';
+  h += '<div class="plcR">';
+  for(var u=0;u<plcUrls.length;u++) h += '<img src="' + plcUrls[u] + '" alt="Planche ' + (u + 1) + '">';
+  h += '</div><div class="shF"><button class="bS" id="plc_back">Modifier</button><button class="bP" id="plc_dl">Enregistrer</button>' +
+       (plcPartage() ? '<button class="bP g" id="plc_sh">Partager</button>' : '') + '</div>';
+  z.innerHTML = h;
+  $('plc_back').onclick = function(){ plcLibere(); plcChoix(); };
+  $('plc_dl').onclick = function(){
+    plcUrls.forEach(function(url, i){
+      setTimeout(function(){
+        var a = document.createElement('a');
+        a.href = url; a.download = base + (plcUrls.length > 1 ? '_' + (i + 1) : '') + '.jpg';
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 450);
+    });
+    toast(plcUrls.length > 1 ? plcUrls.length + ' planches enregistrées' : 'Planche enregistrée');
+  };
+  if($('plc_sh')) $('plc_sh').onclick = async function(){
+    var fs = plcBlobs.map(function(b, i){ return new File([b], base + (plcBlobs.length > 1 ? '_' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }); });
+    try{
+      if(navigator.canShare && !navigator.canShare({ files: fs })){ toast('Partage impossible : utilise Enregistrer'); return; }
+      await navigator.share({ files: fs });
+    }catch(e){ if(!e || e.name !== 'AbortError') toast('Partage impossible : utilise Enregistrer'); }
+  };
+}
+function plcPartage(){
+  try{ return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] })); }catch(e){ return false; }
 }
 
 /* ---- inventaire complet : toutes les cartes possedees ---- */
