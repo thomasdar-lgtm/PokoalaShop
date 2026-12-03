@@ -1,4 +1,4 @@
-const CACHE_VERSION = '4.95';
+const CACHE_VERSION = '4.96';
 const CACHE_NAME = 'pokoalashop-v' + CACHE_VERSION;
 /* cache non versionne : la base de cartes est versionnee par son URL (?v=N),
    inutile de re-telecharger 2,7 Mo a chaque montee de version */
@@ -64,10 +64,16 @@ self.addEventListener('fetch', e => {
        appel echouait pour chacune et doublait le nombre de requetes. */
     e.respondWith(
       caches.open(CACHE_IMG).then(c =>
-        c.match(e.request).then(hit => hit || fetch(e.request).then(r => {
-          if (r.ok || r.type === 'opaque') c.put(e.request, r.clone());
-          return r;
-        }).catch(() => hit))
+        c.match(e.request).then(hit => {
+          /* 4.96 : une demande CORS (planches photos) ne peut pas recevoir une
+             reponse opaque mise en cache par une vignette : on la redemande */
+          const opq = hit && hit.type === 'opaque' && e.request.mode === 'cors';
+          if (hit && !opq) return hit;
+          return fetch(e.request).then(r => {
+            if (r.ok || r.type === 'opaque') c.put(e.request, r.clone());
+            return r;
+          }).catch(() => opq ? Response.error() : hit);
+        })
       )
     );
     return;
