@@ -893,7 +893,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '4.96';
+var APP_VERSION = '4.97';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -2393,6 +2393,14 @@ function roCopyFallback(s){
   t.remove();
 }
 
+/* 4.97 : ouvre Koalacolis (appli Android) sur « Nouveau colis », nom du lot et « J'envoie » pré-remplis */
+function koalacolisLien(l){
+  var nom = lotTitle(l) + (l.acheteur ? ' · ' + l.acheteur : '');
+  return 'intent://ajout?envoi=1&nom=' + encodeURIComponent(nom) +
+    '#Intent;scheme=koalacolis;package=com.koala.colis;S.browser_fallback_url=' +
+    encodeURIComponent('https://github.com/thomasdar-lgtm/koalacolis/releases/latest') + ';end';
+}
+
 function sheetView(id){
   var l = lots.filter(function(x){ return x.id === id; })[0];
   if(!l) return;
@@ -2423,7 +2431,13 @@ function sheetView(id){
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>' +
       'Ouvrir l\'annonce Vinted</a></div>' : '';
-  openSheet('<div class="shT">' + esc(lotTitle(l)) + '</div>' + ph + lien +
+  var colis = ((l.st === 'vendu' || l.st === 'expedie') && canalDe(l) !== 'mp')
+    ? '<div class="fld"><a class="vintB" id="roColis" href="' + esc(koalacolisLien(l)) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/>' +
+      '<path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/></svg>' +
+      'Suivre le colis dans Koalacolis</a></div>' : '';
+  openSheet('<div class="shT">' + esc(lotTitle(l)) + '</div>' + ph + lien + colis +
     '<div class="fld">' + rows + '</div>' +
     '<div id="roCards"></div>' +
     (false ? '<div class="fld"><a class="vintB" href="' + esc(l.url) + '" target="_blank" rel="noopener">' +
