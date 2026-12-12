@@ -474,6 +474,16 @@ padding:5px 9px;border-top:1px solid var(--bd)}
 color:var(--tx);font-size:14px;font-weight:800;cursor:pointer;flex:none;line-height:1;padding:0}
 .shVrC .qv{min-width:16px;text-align:center;font-size:12.5px;font-weight:900;flex:none}
 .stkWarn{background:rgba(210,153,34,.11);border:1px solid rgba(210,153,34,.34);color:#d29922;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:600;margin-bottom:11px;line-height:1.4}
+.cote{display:inline-block;font-size:10.5px;font-weight:800;color:var(--tx3);background:var(--surf2);border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap;flex:none}
+.cote.haut{color:#1a1200;background:#f2b705}
+.cote.inc{font-weight:600}
+.cote.dt{background:transparent;color:#f2b705;box-shadow:inset 0 0 0 1.5px #f2b705}
+.coteW{color:#f2b705;font-weight:700}.coteA{color:var(--blu);font-weight:700}
+.roC .cote{font-size:11px;padding:2px 7px}
+.coteTot{font-size:12.5px;color:var(--tx2);margin:-2px 0 6px}.coteTot b{color:var(--tx)}.coteTot small{color:var(--tx3)}
+.coteZ{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 11px;font-size:12px;color:var(--tx2)}
+.coteZ .coteL{font-weight:800;color:var(--tx)}.coteZ .cote{margin-left:2px;font-size:12px}
+.coteZ small{flex-basis:100%;color:var(--tx3);font-size:10.5px}
 .plcB{display:flex;flex-direction:column;align-items:center;width:100%;background:var(--surf);border:1px solid var(--bd);border-radius:11px;padding:10px;margin-bottom:12px;color:var(--tx);font-size:14px;font-weight:700;cursor:pointer}
 .plcB span{font-size:11px;font-weight:600;color:var(--tx3);margin-top:2px}
 .plcBar{display:flex;gap:8px;padding:0 18px 11px}.plcBar .bS{flex:1;padding:10px}
@@ -893,7 +903,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '4.97';
+var APP_VERSION = '4.98';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -2362,15 +2372,23 @@ async function roCardsFill(l){
 
     h += '<div class="roC">' + (c ? cardImg(c, '') : '') +
          '<span class="rn"><b>' + esc(c ? c.n : p[0]) + '</b><small>' + esc(sub) + '</small></span>' +
-         '<span class="rx">×' + m[k] + '</span></div>';
+         '<span class="rx">×' + m[k] + '</span>' + coteHtml(p[0], p[1]) + '</div>';
     txt.push((m[k] > 1 ? m[k] + 'x ' : '') + (c ? c.n : p[0]) +
              (c ? ' (' + (si ? si.name + ' ' : '') + 'n°' + c.u + ')' : '') +
              (det.length ? ' - ' + det.join(' ') : ''));
   }
   box.innerHTML = hs + '<div class="pkH">Cartes du lot (' + lotCardCount(l) + ')</div>' +
+                  '<div class="coteTot" id="roCote">Valeur Cardmarket : lecture…</div>' +
                   '<div class="roCards">' + h + '</div>' +
                   '<button class="roCopy" id="roCp">Copier la liste</button>';
 
+  coteRemplir(box, function(){
+    var t = $('roCote'); if(!t) return;
+    var sm = coteSomme(m);
+    t.innerHTML = 'Valeur Cardmarket : <b>' + (sm.n ? eur(sm.tot) : '—') + '</b>' +
+                  (sm.inc ? ' <small>· ' + sm.inc + ' carte' + (sm.inc > 1 ? 's' : '') + ' sans cote</small>' : '') +
+                  (sm.dt ? ' <small>· ' + sm.dt + ' cote' + (sm.dt > 1 ? 's' : '') + ' à vérifier (?)</small>' : '');
+  });
   var b = document.getElementById('roCp');
   if(b) b.onclick = function(){
     var s = txt.join('\n');
@@ -3001,6 +3019,7 @@ function sheetAcc(){
     '<div class="accSec">Stock</div>' +
     '<button class="accBtn" id="a_stk">Vérifier le stock<span>' + stkTotalEx() + ' exemplaires</span></button>' +
     '<button class="accBtn" id="a_stkx">Télécharger le stock<span>tous les appareils + journal</span></button>' +
+    '<button class="accBtn" id="a_cote">Chercher les cartes de valeur<span>cote Cardmarket ≥ 0,50€</span></button>' +
     '<button class="accBtn" id="a_newc">Vérifier les nouvelles cartes<span>complète les extensions</span></button>' +
 
     /* outils de diagnostic et de rattrapage : replies par defaut */
@@ -3046,6 +3065,7 @@ function sheetAcc(){
   $('a_hdiag').onclick = function(){ closeSheet(); setTimeout(sheetHoloDiag, 260); };
   $('a_newc').onclick = function(){ closeSheet(); majCartes(true); };
   $('a_stkx').onclick = stkExport;
+  $('a_cote').onclick = function(){ closeSheet(); setTimeout(sheetCoteScan, 260); };
   $('a_diag').onclick = function(){ closeSheet(); setTimeout(sheetDiag, 260); };
 
   $('a_ref').onclick = function(){ closeSheet(); sync(true); toast('Synchronisation…'); };
@@ -6121,6 +6141,217 @@ async function stkRenderSearch(q){
   stkView(h + '</div>');
 }
 
+/* ---- 4.98 : cote Cardmarket des cartes (source : API TCGdex, champ pricing) ----
+   Lecture seule : aucune donnee de lot ni de stock n'est ecrite. Une demande
+   par carte (/v2/en : le champ pricing y est plus complet qu'en /fr, valeurs
+   identiques quand les deux existent). Cote = tendance Cardmarket (ventes de
+   la derniere semaine environ), sinon moyenne 7 jours, sinon moyenne ; Reverse
+   = les memes champs « -holo ». Pokeball, Master Ball, Holo cosmos : pas de
+   cote distincte. Une cote absente reste « cote ? », jamais 0 EUR.
+   Controle : TCGdex rattache parfois une carte au mauvais produit Cardmarket
+   (mesure le 12/12 : Coiffeton commune sv08-050 a 17 EUR, TCGplayer 0,25 $).
+   Si la cote depasse 4 fois le prix de marche TCGplayer le plus haut de la
+   carte, elle est marquee « ? » (a verifier), avec un lien vers Cardmarket.
+   Cache : base IndexedDB a part (pks_cotes), 24 h ; hors ligne ou en echec,
+   la derniere cote connue reste affichee avec sa date. */
+var COTE_SEUIL = 0.5, COTE_TTL = 24 * 3600e3, COTE_API = 'https://api.tcgdex.net/v2/en/cards/';
+/* extensions dont l'identifiant TCGdex differe du notre et sans adresse d'image */
+var COTE_SETS = { base6:'lc', fut20:'fut2020', mcd11:'2011bw', mcd12:'2012bw', mcd14:'2014xy', mcd15:'2015xy',
+                  mcd16:'2016xy', mcd17:'2017sm', mcd18:'2018sm', mcd19:'2019sm', mcd21:'2021swsh', mcd22:'2022swsh' };
+var cotes = {}, coteDbP = null, coteChargeP = null, coteVol = {}, coteEchec = {};
+function coteDb(){
+  if(!coteDbP) coteDbP = new Promise(function(ok){
+    try{
+      var r = indexedDB.open('pks_cotes', 1);
+      r.onupgradeneeded = function(){ if(!r.result.objectStoreNames.contains('c')) r.result.createObjectStore('c', { keyPath: 'k' }); };
+      r.onsuccess = function(){ ok(r.result); };
+      r.onerror = function(){ ok(null); };
+    }catch(e){ ok(null); }
+  });
+  return coteDbP;
+}
+function coteCharger(){
+  if(!coteChargeP) coteChargeP = coteDb().then(function(db){
+    if(!db) return;
+    return new Promise(function(ok){
+      try{
+        var q = db.transaction('c', 'readonly').objectStore('c').getAll();
+        q.onsuccess = function(){ (q.result || []).forEach(function(e){ if(!cotes[e.k]) cotes[e.k] = e; }); ok(); };
+        q.onerror = function(){ ok(); };
+      }catch(e){ ok(); }
+    });
+  });
+  return coteChargeP;
+}
+function coteEcrire(e){
+  if(!e || !e.k) return;
+  coteDb().then(function(db){ if(!db) return; try{ db.transaction('c', 'readwrite').objectStore('c').put(e); }catch(x){} });
+}
+function coteIds(c){
+  if(!c || IMG_PROV[c.s]) return [];
+  if(c.g){ var sg = c.g.split('/'); return [sg[sg.length - 2] + '-' + sg[sg.length - 1]]; }
+  var si = setInfo(c.s), st = (si && si.t) || COTE_SETS[c.s] || c.s, u = String(c.u);
+  var l = [st + '-' + u];
+  if(/^\d{1,2}$/.test(u)) l.push(st + '-' + ('00' + u).slice(-3));
+  return l;
+}
+function coteNb(x){ return (typeof x === 'number' && x > 0) ? x : null; }
+async function coteLire(c){
+  var ids = coteIds(c), e = { k: c.i, t: Date.now(), d: null, n: null, r: null, id: null };
+  for(var i=0;i<ids.length;i++){
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+    var rp;
+    try{ rp = await fetch(COTE_API + encodeURIComponent(ids[i]), { signal: ctl ? ctl.signal : undefined }); }
+    finally{ clearTimeout(tm); }
+    if(rp.status === 404) continue;
+    if(!rp.ok) throw new Error('tcgdex ' + rp.status);
+    var j = await rp.json();
+    if(!j || !j.id) continue;
+    var cm = (j.pricing && j.pricing.cardmarket) || {};
+    e.id = j.id; e.d = cm.updated || null; e.p = cm.idProduct || null;
+    e.n = coteNb(cm.trend) || coteNb(cm.avg7) || coteNb(cm.avg);
+    e.r = coteNb(cm['trend-holo']) || coteNb(cm['avg7-holo']) || coteNb(cm['avg-holo']);
+    var tp = (j.pricing && j.pricing.tcgplayer) || {}, mx = 0;
+    for(var tk in tp){ var tv = tp[tk]; if(tv && typeof tv === 'object' && tv.marketPrice > mx) mx = tv.marketPrice; }
+    e.x = mx || null;
+    break;
+  }
+  return e;
+}
+function coteFraiche(id){ var e = cotes[id]; return !!(e && Date.now() - e.t < COTE_TTL); }
+/* une seule demande a la fois par carte ; echec : la cote connue est gardee */
+function coteObtenir(c){
+  if(coteFraiche(c.i)) return Promise.resolve(cotes[c.i]);
+  if(coteVol[c.i]) return coteVol[c.i];
+  coteVol[c.i] = coteLire(c).then(function(e){
+    cotes[c.i] = e; delete coteEchec[c.i]; coteEcrire(e); return e;
+  }, function(){ coteEchec[c.i] = 1; return cotes[c.i] || null; })
+  .then(function(r){ delete coteVol[c.i]; return r; });
+  return coteVol[c.i];
+}
+/* undefined = pas encore lue, null = pas de cote */
+function coteVal(id, v){
+  var e = cotes[id];
+  if(!e) return coteEchec[id] ? null : undefined;
+  if(v === 'n' || v === 'h') return e.n;
+  if(v === 'r') return e.r;
+  return null;
+}
+function coteDoute(id, v){
+  var e = cotes[id], x = coteVal(id, v);
+  return !!(e && x != null && e.x && x > 4 * e.x);
+}
+function coteTxt(x, d){ return x === undefined ? '…' : (x == null ? 'cote ?' : eur(x) + (d ? ' ?' : '')); }
+function coteHtml(id, v){
+  var x = coteVal(id, v), d = coteDoute(id, v);
+  return '<span class="cote' + (x != null && x >= COTE_SEUIL ? ' haut' : '') + (x == null ? ' inc' : '') + (d ? ' dt' : '') +
+         '" data-cote="' + esc(id) + '|' + v + '">' + coteTxt(x, d) + '</span>';
+}
+function coteMaj(id){
+  var l = document.querySelectorAll('[data-cote^="' + id.replace(/"/g, '') + '|"]');
+  for(var i=0;i<l.length;i++){
+    var v = l[i].getAttribute('data-cote').split('|')[1], x = coteVal(id, v), d = coteDoute(id, v);
+    l[i].textContent = coteTxt(x, d);
+    l[i].classList.toggle('dt', d);
+    l[i].classList.toggle('haut', x != null && x >= COTE_SEUIL);
+    l[i].classList.toggle('inc', x == null);
+  }
+}
+/* lit les cotes manquantes ou perimees des pastilles presentes dans root */
+async function coteRemplir(root, fin){
+  if(!root) return;
+  await coteCharger();
+  var vus = {}, ids = [];
+  var l = root.querySelectorAll('[data-cote]');
+  for(var i=0;i<l.length;i++){ var id = l[i].getAttribute('data-cote').split('|')[0]; if(!vus[id]){ vus[id] = 1; ids.push(id); } }
+  ids.forEach(coteMaj);
+  var aLire = ids.filter(function(id){ return cdbById[id] && !coteFraiche(id); });
+  var k = 0;
+  async function ouvrier(){ while(k < aLire.length){ var id = aLire[k++]; await coteObtenir(cdbById[id]); coteMaj(id); } }
+  await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
+  ids.forEach(coteMaj);
+  if(fin) fin();
+}
+function coteDate(id){
+  var e = cotes[id]; if(!e) return '';
+  return 'cote Cardmarket du ' + dt(e.d || new Date(e.t).toISOString()) + (coteEchec[id] ? ' (hors ligne)' : '');
+}
+/* fiche carte : date, alerte « a verifier », lien vers le produit Cardmarket */
+function coteInfo(id, vs){
+  var e = cotes[id]; if(!e) return '';
+  var h = esc(coteDate(id)), dts = vs.some(function(v){ return coteDoute(id, v); });
+  if(dts) h += '<br><b class="coteW">Cote à vérifier : TCGplayer l\'estime à ' + e.x.toFixed(2).replace('.', ',') + ' $ au plus.</b>';
+  if(e.p) h += '<br><a class="coteA" href="https://www.cardmarket.com/fr/Pokemon/Products?idProduct=' + encodeURIComponent(e.p) + '" target="_blank" rel="noopener">Voir sur Cardmarket</a>';
+  return h;
+}
+/* valeur d'une liste de cles id|v|e -> quantite */
+function coteSomme(m){
+  var tot = 0, inc = 0, n = 0, dts = 0;
+  for(var k in m){
+    var p = k.split('|'), x = coteVal(p[0], p[1]);
+    if(x == null) inc += m[k]; else { tot += x * m[k]; n += m[k]; if(coteDoute(p[0], p[1])) dts += m[k]; }
+  }
+  return { tot: tot, inc: inc, n: n, dt: dts };
+}
+
+/* Compte › Stock : toutes les cartes du stock a 0,50 EUR ou plus */
+var coteScanStop = false;
+async function sheetCoteScan(){
+  coteScanStop = false;
+  openSheet('<div class="shHd"><div class="shT">Cartes de valeur du stock</div><button class="shC" id="cs_x" aria-label="Fermer">×</button></div>' +
+            '<div id="cs_z"><div class="ph" id="cs_ph">Préparation…</div></div>');
+  $('cs_x').onclick = function(){ coteScanStop = true; closeSheet(); };
+  try{ await stkLoad(); }catch(e){}
+  var cles = [], parId = {};
+  for(var k in stock){ if(stock[k] > 0){ cles.push(k); var p = k.split('|'); (parId[p[0]] = parId[p[0]] || {})[p[1]] = (parId[p[0]][p[1]] || 0) + stock[k]; } }
+  if(!$('cs_z')) return;
+  if(!cles.length){ $('cs_z').innerHTML = '<div class="pkE">Stock vide.</div>'; return; }
+  try{ await ensureCards(cles); }catch(e){}
+  await coteCharger();
+  var ids = Object.keys(parId).filter(function(id){ return cdbById[id]; });
+  var z = $('cs_z'); if(!z) return;
+  z.innerHTML = '<div class="ph" id="cs_ph"></div><div class="shF"><button class="bS" id="cs_stop" style="flex:1">Arrêter</button></div>';
+  $('cs_stop').onclick = function(){ coteScanStop = true; };
+  var k2 = 0, fait = 0;
+  function prog(){ var ph = $('cs_ph'); if(ph) ph.textContent = 'Lecture des cotes… ' + fait + ' / ' + ids.length; }
+  prog();
+  async function ouvrier(){
+    while(k2 < ids.length && !coteScanStop && $('cs_z')){
+      var id = ids[k2++];
+      await coteObtenir(cdbById[id]);
+      fait++; prog();
+    }
+  }
+  await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
+  if(!$('cs_z')) return;
+  var res = [], inc = 0;
+  for(var i=0;i<ids.length;i++){
+    var c = cdbById[ids[i]];
+    for(var v in parId[ids[i]]){
+      var x = coteVal(c.i, v);
+      if(x == null){ if(cotes[c.i] || coteEchec[c.i]) inc++; continue; }
+      if(x >= COTE_SEUIL) res.push({ c: c, v: v, q: parId[ids[i]][v], x: x });
+    }
+  }
+  res.sort(function(a, b){ return b.x - a.x; });
+  var h = '<div class="shS">' + (coteScanStop ? 'Arrêté : ' + fait + ' cartes lues sur ' + ids.length + '. ' : ids.length + ' cartes lues. ') +
+          res.length + ' à ' + eur(COTE_SEUIL) + ' ou plus' + (inc ? ' · ' + inc + ' sans cote' : '') + '.' +
+          (res.some(function(o){ return coteDoute(o.c.i, o.v); }) ? ' Une cote suivie de « ? » est à vérifier sur Cardmarket (écart avec TCGplayer).' : '') + '</div>';
+  h += '<div class="fld">';
+  for(var r=0;r<res.length;r++){
+    var o = res[r], si = setInfo(rootSet(o.c.s)), bx = boxOf(o.c.s);
+    h += '<div class="roC">' + cardImg(o.c, '') +
+         '<span class="rn"><b>' + esc(o.c.n) + '</b><small>' + esc('N° ' + o.c.u + (si ? ' · ' + si.name : '') + ' · ' + (VAR_FULL[o.v] || o.v) +
+         (bx ? ' · boîte ' + bx : '')) + '</small></span>' +
+         '<span class="rx">×' + o.q + '</span>' + coteHtml(o.c.i, o.v) + '</div>';
+  }
+  if(!res.length) h += '<div class="pkE">Aucune carte à ' + eur(COTE_SEUIL) + ' ou plus.</div>';
+  h += '</div><div class="shF"><button class="bP" id="cs_ok">Fermer</button></div>';
+  z.innerHTML = h;
+  $('cs_ok').onclick = closeSheet;
+}
+
 /* ---- 4.96 : planches photos des cartes en stock (pour Vinted) ----
    Une case par carte (une seule image meme si plusieurs variantes), un
    bandeau sous chaque carte avec les variantes en stock. Jusqu'a 6 cartes :
@@ -6976,6 +7207,10 @@ function sheetStkCard(id, garder){
     h += '</div>';
   }
   h += '</div>';
+  /* 4.98 : cote de chaque variante affichee */
+  h += '<div class="coteZ" id="shCote"><span class="coteL">Cote</span>';
+  for(var cv=0;cv<vs.length;cv++) h += '<span class="coteV">' + (solo ? '' : esc(VAR_LBL[vs[cv]]) + ' ') + coteHtml(id, vs[cv]) + '</span>';
+  h += '<small id="shCoteD">' + coteInfo(id, vs) + '</small></div>';
   /* Le bouton et les badges de quantite sont toujours generes, juste rendus
      invisibles (visibility, pas display) quand ils ne s'appliquent pas :
      l'espace qu'ils occupent reste reserve, et le passage d'un etat a
@@ -6996,6 +7231,7 @@ function sheetStkCard(id, garder){
   }
   h += '</div>';
   if(garder) openSheetKeep(h); else openSheet(h);
+  coteRemplir($('shCote'), function(){ var d = $('shCoteD'); if(d) d.innerHTML = coteInfo(id, vs); });
   var b = document.getElementById('shBack');
   if(b) b.onclick = closeSheet;
 }
@@ -7612,11 +7848,13 @@ async function pickRender(q){
   if(inp && $('pk_res')){
     $('pk_sub').innerHTML = sous;
     $('pk_res').innerHTML = h;
+    coteRemplir($('pk_res'));
   } else {
     openSheetKeep('<div class="shT">Cartes du lot</div>' +
       '<div class="shS" id="pk_sub">' + sous + '</div>' +
       '<div class="fld"><input class="inp" id="f_pick" placeholder="Chercher un autre Pokémon…" value="' + esc(q || '') + '"' + noAuto() + '></div>' +
       '<div id="pk_res">' + h + '</div>');
+    coteRemplir($('pk_res'));
     inp = $('f_pick');
     if(inp) inp.oninput = function(){ clearTimeout(inp._t); inp._t = setTimeout(function(){ pickRender(inp.value); }, 260); };
     champX(inp, function(){ pickRender(''); });
@@ -7669,7 +7907,7 @@ function pickRows(keys, inLot, ordre){
     h += '<div class="pkR">' +
          (c ? cardImg(c, '') : '<span class="pkNo"></span>') +
          '<div class="pkT"><b>' + titre + '</b><small>' + esc(sub) + '</small>' +
-         '<small class="pkD">stock : ' + dispo + '</small></div>' +
+         '<small class="pkD">stock : ' + dispo + ' ' + coteHtml(p[0], p[1]) + '</small></div>' +
          '<div class="pkC">' +
          '<button class="pkB" data-pick="' + esc(key) + '|-1"' + (qte ? '' : ' disabled') + '>−</button>' +
          '<span class="pkQ">' + qte + '</span>' +
