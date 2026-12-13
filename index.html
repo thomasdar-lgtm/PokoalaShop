@@ -407,6 +407,16 @@ border-radius:13px;padding:9px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:gr
 .stkC .im img{width:100%;height:100%;object-fit:cover;display:block}
 .stkC .rar{position:absolute;bottom:4px;left:4px;width:19px;height:19px;background:rgba(0,7,26,.85);border-radius:5px;display:flex;align-items:center;justify-content:center}
 .stkC .rar svg{width:11px;height:11px;display:block;color:#fff}
+.stkC .cvg{position:absolute;bottom:4px;right:4px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;pointer-events:none}
+.cvgV{display:block;font-size:10px;font-weight:800;line-height:1;padding:3px 4px;border-radius:5px;background:rgba(0,7,26,.85);color:#fff;white-space:nowrap}
+.cvgV i{font-style:normal;opacity:.7;margin-right:2px;font-size:9px}
+.cvgV.haut{background:#f2b705;color:#1a1200}
+.cvgV.dt{background:rgba(0,7,26,.85);color:#f2b705;box-shadow:inset 0 0 0 1.5px #f2b705}
+.cvgV[hidden]{display:none}
+.stkGrid.dense .cvgV{font-size:8.5px;padding:2px 3px}
+.stkRow .rt b .cvg{display:inline-flex;gap:4px;margin-left:6px;vertical-align:1px}
+.stkRow .rt b .cvgV{font-size:10.5px;padding:2px 5px;background:var(--surf2);color:var(--tx2)}
+.stkRow .rt b .cvgV.haut{background:#f2b705;color:#1a1200}
 .stkC .cmk{position:absolute;bottom:3px;right:3px;width:22px;height:22px;background:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;border:0}
 .stkC .cmk img{width:16px;height:16px;display:block}
 .stkC .cmk:active{opacity:.6}
@@ -905,7 +915,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '5.01';
+var APP_VERSION = '5.02';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -5665,7 +5675,7 @@ function stkTile(c){
   h += '<div class="stkC' + (stkCardQ(c.i) ? ' has' : '') + '" data-stkid="' + esc(c.i) + '">';
   h += '<div class="im">' + cardImg(c, '') +
        '<span class="nu">' + esc(c.u) + '</span>' +
-       rarHtml(c) + cmHtml(c) + '</div>';
+       rarHtml(c) + coteVign(c) + '</div>';
   h += '<div class="na">' + esc(c.n) + '</div><div class="vs">' + stkChips(c);
   return h + '</div></div>';
 }
@@ -5779,6 +5789,7 @@ function stkGridFill(){
   var h = '<div class="stkGrid' + (nc >= 8 ? ' dense' : '') + '" style="--cols:' + nc + '">';
   for(var k=0;k<vue.length;k++) h += stkTile(vue[k]);
   g.innerHTML = h + '</div>';
+  cvgSuivre(g);
 }
 
 /* Analyse d'une recherche du Stock : « ronflex 109 », « ronf 109 »,
@@ -6142,7 +6153,7 @@ async function stkRenderSearch(q){
       }
       h += '<div class="stkRow" data-stkid="' + esc(c2.i) + '">' +
            cardImg(c2, '') +
-           '<div class="rt"><b>' + esc(c2.n) + '</b><small>N° ' + esc(c2.u) + (det.length ? ' · ' + esc(det.join(' · ')) : '') + '</small>' +
+           '<div class="rt"><b>' + esc(c2.n) + coteVign(c2) + '</b><small>N° ' + esc(c2.u) + (det.length ? ' · ' + esc(det.join(' · ')) : '') + '</small>' +
            '<div class="rvs">' + stkChips(c2) + '</div></div>' +
            /* a la place de la quantite totale, deja lisible par variante
               ci-dessus : la boite ou trouver physiquement la carte */
@@ -6153,6 +6164,7 @@ async function stkRenderSearch(q){
   }
   }
   stkView(h + '</div>');
+  cvgSuivre($('view'));
 }
 
 /* ---- 4.98 : cote Cardmarket des cartes (source : API TCGdex, champ pricing) ----
@@ -6314,6 +6326,69 @@ function coteSomme(m){
     if(x == null) inc += m[k]; else { tot += x * m[k]; n += m[k]; if(coteDoute(p[0], p[1])) dts += m[k]; }
   }
   return { tot: tot, inc: inc, n: n, dt: dts };
+}
+
+/* 5.02 : cote sur les vignettes (grille d'extension) et dans les resultats de
+   recherche du Stock : valeur de la carte (Normale ou Holo) + Reverse si la
+   carte en a une. Rien d'affiche sans cote. Lecture paresseuse : seules les
+   vignettes visibles a l'ecran demandent leur cote (IntersectionObserver). */
+function cvgVal(id, v){ var x = coteVal(id, v); return (typeof x === 'number') ? x : null; }
+function cvgSpan(id, v){
+  var x = cvgVal(id, v), d = x != null && coteDoute(id, v);
+  return '<span class="cvgV' + (v === 'r' ? ' r' : '') + (x != null && x >= COTE_SEUIL ? ' haut' : '') + (d ? ' dt' : '') + '"' +
+         (x == null ? ' hidden' : '') + '>' + (v === 'r' ? '<i>R</i>' : '') + (x != null ? eur(x) + (d ? '?' : '') : '') + '</span>';
+}
+function cvgVars(c){
+  var vs = stkVars(c), l = [vs.indexOf('h') >= 0 && vs.indexOf('n') < 0 ? 'h' : 'n'];
+  if(vs.indexOf('r') >= 0) l.push('r');
+  return l;
+}
+function coteVign(c){
+  if(!c || !coteIds(c).length) return '';
+  var l = cvgVars(c), h = '<span class="cvg" data-cvg="' + esc(c.i) + '">';
+  for(var i=0;i<l.length;i++) h += cvgSpan(c.i, l[i]);
+  return h + '</span>';
+}
+function cvgMaj(id){
+  var c = cdbById[id]; if(!c) return;
+  var l = document.querySelectorAll('[data-cvg="' + id.replace(/"/g, '') + '"]');
+  for(var i=0;i<l.length;i++){
+    var h = '', vs = cvgVars(c);
+    for(var k=0;k<vs.length;k++) h += cvgSpan(id, vs[k]);
+    l[i].innerHTML = h;
+  }
+}
+var cvgObs = null, cvgFile = [], cvgActifs = 0, cvgVu = {};
+function cvgPompe(){
+  while(cvgActifs < 4 && cvgFile.length){
+    var id = cvgFile.shift(), c = cdbById[id];
+    if(!c){ continue; }
+    cvgActifs++;
+    coteObtenir(c).then(function(){}, function(){}).then((function(i){ return function(){ cvgActifs--; delete cvgVu[i]; cvgMaj(i); cvgPompe(); }; })(id));
+  }
+}
+function cvgSuivre(root){
+  if(!root) return;
+  var l = root.querySelectorAll('[data-cvg]');
+  if(!l.length) return;
+  coteCharger().then(function(){
+    for(var i=0;i<l.length;i++){
+      var id = l[i].getAttribute('data-cvg');
+      if(cotes[id]) cvgMaj(id);
+    }
+    if(!('IntersectionObserver' in window)) return;
+    if(!cvgObs) cvgObs = new IntersectionObserver(function(es){
+      for(var j=0;j<es.length;j++){
+        if(!es[j].isIntersecting) continue;
+        var el = es[j].target, id = el.getAttribute('data-cvg');
+        cvgObs.unobserve(el);
+        if(!id || coteFraiche(id) || cvgVu[id]) continue;
+        cvgVu[id] = 1; cvgFile.push(id);
+      }
+      cvgPompe();
+    }, { rootMargin: '200px 0px' });
+    for(var k=0;k<l.length;k++) if(l[k].isConnected) cvgObs.observe(l[k]);
+  });
 }
 
 /* Compte › Stock : toutes les cartes du stock a 0,50 EUR ou plus */
