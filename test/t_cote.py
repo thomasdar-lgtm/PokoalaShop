@@ -48,6 +48,7 @@ with sync_playwright() as p:
     pg.locator('#q').press_sequentially('Dracaufeu',delay=40); pg.wait_for_timeout(3000)
     pg.locator('.stkRow[data-stkid]').first.click(); pg.wait_for_timeout(500)
     pg.wait_for_function("!document.querySelector('#shCote .cote') || ![].some.call(document.querySelectorAll('#shCote .cote'),function(x){return x.textContent==='…'})",timeout=30000)
+    pg.wait_for_timeout(500); pg.screenshot(path=ROOT+'/test/_cote_entete1.png')
     print('1. fiche',pg.inner_text('#sheet .shTi b'),'→',pg.inner_text('#shCote').replace('\n',' | '))
     pg.click('#shBack'); pg.wait_for_timeout(500)
     # 1b. carte mal rattachee par TCGdex (Coiffeton commune sv8-50 a 17 EUR) : marquee « ? »
@@ -55,7 +56,8 @@ with sync_playwright() as p:
     pg.locator('.stkRow[data-stkid="sv8-50"]').first.click(); pg.wait_for_timeout(500)
     pg.wait_for_function("![].some.call(document.querySelectorAll('#shCote .cote'),function(x){return x.textContent==='…'})",timeout=30000)
     pg.wait_for_timeout(500)
-    print('1b. fiche Coiffeton sv8-50 →',pg.inner_text('#shCote').replace('\n',' | '),'| lien :',pg.get_attribute('#shCote .coteA','href'))
+    print('1b. fiche Coiffeton sv8-50 →',pg.inner_text('#shCote').replace('\n',' | '),'| lien :',pg.get_attribute('#shCote .cmBtn','href'),'| info-bulle :',pg.get_attribute('#shCote .cote.dt','title'))
+    pg.screenshot(path=ROOT+'/test/_cote_entete.png')
     pg.click('#shBack'); pg.wait_for_timeout(500)
     pg.fill('#q',''); pg.wait_for_timeout(300)
     # 2. Cartes du lot (lot en vitrine avec cartes)

@@ -478,12 +478,14 @@ color:var(--tx);font-size:14px;font-weight:800;cursor:pointer;flex:none;line-hei
 .cote.haut{color:#1a1200;background:#f2b705}
 .cote.inc{font-weight:600}
 .cote.dt{background:transparent;color:#f2b705;box-shadow:inset 0 0 0 1.5px #f2b705}
-.coteW{color:#f2b705;font-weight:700}.coteA{color:var(--blu);font-weight:700}
 .roC .cote{font-size:11px;padding:2px 7px}
 .coteTot{font-size:12.5px;color:var(--tx2);margin:-2px 0 6px}.coteTot b{color:var(--tx)}.coteTot small{color:var(--tx3)}
-.coteZ{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 11px;font-size:12px;color:var(--tx2)}
-.coteZ .coteL{font-weight:800;color:var(--tx)}.coteZ .cote{margin-left:2px;font-size:12px}
-.coteZ small{flex-basis:100%;color:var(--tx3);font-size:10.5px}
+.coteH{display:flex;align-items:center;gap:8px;flex:none}
+.coteHv{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.coteHv .cote{margin:0;font-size:13px;padding:2px 8px}.coteHv .cote i{font-style:normal;font-weight:700;opacity:.7;margin-right:4px;font-size:10.5px}
+.coteHv small{font-size:10.5px;color:var(--tx3)}.coteHv small.off{color:#f2b705}
+.cmBtn{width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--bd);background:var(--surf2);color:var(--tx2);font-size:11px;font-weight:800;text-decoration:none}
+.cmBtn img{width:22px;height:22px;border-radius:4px}
 .plcB{display:flex;flex-direction:column;align-items:center;width:100%;background:var(--surf);border:1px solid var(--bd);border-radius:11px;padding:10px;margin-bottom:12px;color:var(--tx);font-size:14px;font-weight:700;cursor:pointer}
 .plcB span{font-size:11px;font-weight:600;color:var(--tx3);margin-top:2px}
 .plcBar{display:flex;gap:8px;padding:0 18px 11px}.plcBar .bS{flex:1;padding:10px}
@@ -903,7 +905,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '4.98';
+var APP_VERSION = '4.99';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -6249,7 +6251,7 @@ function coteHtml(id, v){
          '" data-cote="' + esc(id) + '|' + v + '">' + coteTxt(x, d) + '</span>';
 }
 function coteMaj(id){
-  var l = document.querySelectorAll('[data-cote^="' + id.replace(/"/g, '') + '|"]');
+  var l = document.querySelectorAll('[data-cote^="' + id.replace(/"/g, '') + '|"]:not(.coteH .cote)');
   for(var i=0;i<l.length;i++){
     var v = l[i].getAttribute('data-cote').split('|')[1], x = coteVal(id, v), d = coteDoute(id, v);
     l[i].textContent = coteTxt(x, d);
@@ -6277,13 +6279,22 @@ function coteDate(id){
   var e = cotes[id]; if(!e) return '';
   return 'cote Cardmarket du ' + dt(e.d || new Date(e.t).toISOString()) + (coteEchec[id] ? ' (hors ligne)' : '');
 }
-/* fiche carte : date, alerte « a verifier », lien vers le produit Cardmarket */
-function coteInfo(id, vs){
-  var e = cotes[id]; if(!e) return '';
-  var h = esc(coteDate(id)), dts = vs.some(function(v){ return coteDoute(id, v); });
-  if(dts) h += '<br><b class="coteW">Cote à vérifier : TCGplayer l\'estime à ' + e.x.toFixed(2).replace('.', ',') + ' $ au plus.</b>';
-  if(e.p) h += '<br><a class="coteA" href="https://www.cardmarket.com/fr/Pokemon/Products?idProduct=' + encodeURIComponent(e.p) + '" target="_blank" rel="noopener">Voir sur Cardmarket</a>';
-  return h;
+/* 4.99 : fiche carte, a droite du nom : valeur(s), date du releve, bouton Cardmarket */
+var COTE_ICO = 'https://www.google.com/s2/favicons?domain=www.cardmarket.com&sz=64';
+function coteEntete(id, vs){
+  var e = cotes[id], h = '<div class="coteH" id="shCote"><div class="coteHv">';
+  var lst = vs.filter(function(v){ return v === 'n' || v === 'h' || v === 'r'; });
+  if(!lst.length) lst = vs.slice(0, 1);
+  for(var i=0;i<lst.length;i++){
+    var x = coteVal(id, lst[i]), d = coteDoute(id, lst[i]);
+    h += '<span class="cote' + (x != null && x >= COTE_SEUIL ? ' haut' : '') + (x == null ? ' inc' : '') + (d ? ' dt' : '') +
+         '" data-cote="' + esc(id) + '|' + lst[i] + '"' + (d ? ' title="À vérifier : TCGplayer ' + e.x.toFixed(2).replace('.', ',') + ' $ au plus"' : '') + '>' +
+         (lst.length > 1 ? '<i>' + (lst[i] === 'r' ? 'R' : (lst[i] === 'h' ? 'H' : 'N')) + '</i>' : '') + coteTxt(x, d) + '</span>';
+  }
+  h += (e ? '<small' + (coteEchec[id] ? ' class="off" title="hors ligne"' : '') + '>' + esc(dt(e.d || new Date(e.t).toISOString())) + '</small>' : '') + '</div>';
+  if(e && e.p) h += '<a class="cmBtn" href="https://www.cardmarket.com/fr/Pokemon/Products?idProduct=' + encodeURIComponent(e.p) +
+                    '" target="_blank" rel="noopener" aria-label="Voir sur Cardmarket"><img src="' + COTE_ICO + '" alt="" onerror="this.replaceWith(\'CM\')"></a>';
+  return h + '</div>';
 }
 /* valeur d'une liste de cles id|v|e -> quantite */
 function coteSomme(m){
@@ -7188,7 +7199,8 @@ function sheetStkCard(id, garder){
   var vs = stkVars(c), all = VAR_ORDRE;
   var ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
   var h = '<div class="shHd2"><button class="stkBack" id="shBack" aria-label="Retour">' + ico + '</button>' +
-          '<div class="shTi"><b>' + esc(c.n) + '</b><small>N° ' + esc(c.u) + ' · ' + esc(rarFr(c.r)) + '</small></div></div>';
+          '<div class="shTi"><b>' + esc(c.n) + '</b><small>N° ' + esc(c.u) + ' · ' + esc(rarFr(c.r)) + '</small></div>' +
+          coteEntete(c.i, vs) + '</div>';
   var big = cardSrcs(c, true);
   if(big.length) h += '<img class="shImg" src="' + esc(big[0]) + '" alt="" ' +
       'data-cs="' + esc(JSON.stringify(big)) + '" data-ci="0" onerror="cardImgErr(this)" ' +
@@ -7207,10 +7219,6 @@ function sheetStkCard(id, garder){
     h += '</div>';
   }
   h += '</div>';
-  /* 4.98 : cote de chaque variante affichee */
-  h += '<div class="coteZ" id="shCote"><span class="coteL">Cote</span>';
-  for(var cv=0;cv<vs.length;cv++) h += '<span class="coteV">' + (solo ? '' : esc(VAR_LBL[vs[cv]]) + ' ') + coteHtml(id, vs[cv]) + '</span>';
-  h += '<small id="shCoteD">' + coteInfo(id, vs) + '</small></div>';
   /* Le bouton et les badges de quantite sont toujours generes, juste rendus
      invisibles (visibility, pas display) quand ils ne s'appliquent pas :
      l'espace qu'ils occupent reste reserve, et le passage d'un etat a
@@ -7231,7 +7239,7 @@ function sheetStkCard(id, garder){
   }
   h += '</div>';
   if(garder) openSheetKeep(h); else openSheet(h);
-  coteRemplir($('shCote'), function(){ var d = $('shCoteD'); if(d) d.innerHTML = coteInfo(id, vs); });
+  coteRemplir($('shCote'), function(){ var z = $('shCote'); if(z) z.outerHTML = coteEntete(id, vs); });
   var b = document.getElementById('shBack');
   if(b) b.onclick = closeSheet;
 }
