@@ -489,6 +489,10 @@ color:var(--tx);font-size:14px;font-weight:800;cursor:pointer;flex:none;line-hei
 .cote.inc{font-weight:600}
 .cote.dt{background:transparent;color:#f2b705;box-shadow:inset 0 0 0 1.5px #f2b705}
 .roC .cote{font-size:11px;padding:2px 7px}
+.cmR{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:7px;border:0;background:#fff;padding:0;cursor:pointer}
+.pkD .cmS{display:inline-flex;width:22px;height:22px;border-radius:5px;margin-left:6px;vertical-align:middle}
+.pkR .cmS img{width:15px;height:15px;display:block;background:none;border-radius:0;object-fit:contain}
+.roC .cmR img{width:19px;height:19px;display:block;background:none;border-radius:0;object-fit:contain}.cmR:active{opacity:.6}
 .coteTot{font-size:12.5px;color:var(--tx2);margin:-2px 0 6px}.coteTot b{color:var(--tx)}.coteTot small{color:var(--tx3)}
 .coteH{display:flex;align-items:center;gap:8px;flex:none}
 .coteHv{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
@@ -915,7 +919,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '5.02';
+var APP_VERSION = '5.03';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -2384,7 +2388,8 @@ async function roCardsFill(l){
 
     h += '<div class="roC">' + (c ? cardImg(c, '') : '') +
          '<span class="rn"><b>' + esc(c ? c.n : p[0]) + '</b><small>' + esc(sub) + '</small></span>' +
-         '<span class="rx">×' + m[k] + '</span>' + coteHtml(p[0], p[1]) + '</div>';
+         '<span class="rx">×' + m[k] + '</span>' + coteHtml(p[0], p[1]) +
+         '<button class="cmR" data-cmr="' + esc(p[0]) + '" aria-label="Voir sur Cardmarket"><img src="' + CM_LOGO + '" alt=""></button></div>';
     txt.push((m[k] > 1 ? m[k] + 'x ' : '') + (c ? c.n : p[0]) +
              (c ? ' (' + (si ? si.name + ' ' : '') + 'n°' + c.u + ')' : '') +
              (det.length ? ' - ' + det.join(' ') : ''));
@@ -5643,6 +5648,11 @@ function cmRecherche(c){
   var q = encodeURIComponent((c.n + ' ' + (c.u || '')).trim());
   return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + q + '&language=2&minCondition=2';
 }
+/* 5.03 : bouton Cardmarket de chaque carte dans la fiche d'un lot */
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-cmr]');
+  if(t){ e.stopPropagation(); openCM(t.getAttribute('data-cmr')); }
+});
 async function openCM(id){
   var c = cdbById[id]; if(!c) return;
   await coteCharger();
@@ -7999,7 +8009,8 @@ function pickRows(keys, inLot, ordre){
     h += '<div class="pkR">' +
          (c ? cardImg(c, '') : '<span class="pkNo"></span>') +
          '<div class="pkT"><b>' + titre + '</b><small>' + esc(sub) + '</small>' +
-         '<small class="pkD">stock : ' + dispo + ' ' + coteHtml(p[0], p[1]) + '</small></div>' +
+         '<small class="pkD">stock : ' + dispo + ' ' + coteHtml(p[0], p[1]) +
+         (c ? '<button class="cmR cmS" data-cmr="' + esc(p[0]) + '" aria-label="Voir sur Cardmarket"><img src="' + CM_LOGO + '" alt=""></button>' : '') + '</small></div>' +
          '<div class="pkC">' +
          '<button class="pkB" data-pick="' + esc(key) + '|-1"' + (qte ? '' : ' disabled') + '>−</button>' +
          '<span class="pkQ">' + qte + '</span>' +
