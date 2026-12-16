@@ -919,7 +919,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '5.03';
+var APP_VERSION = '5.04';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -6278,10 +6278,13 @@ function coteDoute(id, v){
   var e = cotes[id], x = coteVal(id, v);
   return !!(e && x != null && e.x && x > 4 * e.x);
 }
-function coteTxt(x, d){ return x === undefined ? '…' : (x == null ? 'cote ?' : eur(x) + (d ? ' ?' : '')); }
+/* 5.04 : une cote douteuse n'affiche plus de chiffre (mesure du 16/12 :
+   Chochodile sv08-029, TCGdex tendance 9,19 EUR, Cardmarket lui-meme 0,03 EUR) */
+function coteTxt(x, d){ return x === undefined ? '…' : (x == null ? 'cote ?' : (d ? '?' : eur(x))); }
+function coteHaut(id, v){ var x = coteVal(id, v); return x != null && x >= COTE_SEUIL && !coteDoute(id, v); }
 function coteHtml(id, v){
   var x = coteVal(id, v), d = coteDoute(id, v);
-  return '<span class="cote' + (x != null && x >= COTE_SEUIL ? ' haut' : '') + (x == null ? ' inc' : '') + (d ? ' dt' : '') +
+  return '<span class="cote' + (coteHaut(id, v) ? ' haut' : '') + (x == null ? ' inc' : '') + (d ? ' dt' : '') +
          '" data-cote="' + esc(id) + '|' + v + '">' + coteTxt(x, d) + '</span>';
 }
 function coteMaj(id){
@@ -6290,7 +6293,7 @@ function coteMaj(id){
     var v = l[i].getAttribute('data-cote').split('|')[1], x = coteVal(id, v), d = coteDoute(id, v);
     l[i].textContent = coteTxt(x, d);
     l[i].classList.toggle('dt', d);
-    l[i].classList.toggle('haut', x != null && x >= COTE_SEUIL);
+    l[i].classList.toggle('haut', coteHaut(id, v));
     l[i].classList.toggle('inc', x == null);
   }
 }
@@ -6320,8 +6323,8 @@ function coteEntete(id, vs){
   if(!lst.length) lst = vs.slice(0, 1);
   for(var i=0;i<lst.length;i++){
     var x = coteVal(id, lst[i]), d = coteDoute(id, lst[i]);
-    h += '<span class="cote' + (x != null && x >= COTE_SEUIL ? ' haut' : '') + (x == null ? ' inc' : '') + (d ? ' dt' : '') +
-         '" data-cote="' + esc(id) + '|' + lst[i] + '"' + (d ? ' title="À vérifier : TCGplayer ' + e.x.toFixed(2).replace('.', ',') + ' $ au plus"' : '') + '>' +
+    h += '<span class="cote' + (coteHaut(id, lst[i]) ? ' haut' : '') + (x == null ? ' inc' : '') + (d ? ' dt' : '') +
+         '" data-cote="' + esc(id) + '|' + lst[i] + '"' + (d ? ' title="Cote incohérente : à vérifier sur Cardmarket"' : '') + '>' +
          (lst.length > 1 ? '<i>' + (lst[i] === 'r' ? 'R' : (lst[i] === 'h' ? 'H' : 'N')) + '</i>' : '') + coteTxt(x, d) + '</span>';
   }
   h += (e ? '<small' + (coteEchec[id] ? ' class="off" title="hors ligne"' : '') + '>' + esc(dt(e.d || new Date(e.t).toISOString())) + '</small>' : '') + '</div>';
@@ -6333,7 +6336,7 @@ function coteSomme(m){
   var tot = 0, inc = 0, n = 0, dts = 0;
   for(var k in m){
     var p = k.split('|'), x = coteVal(p[0], p[1]);
-    if(x == null) inc += m[k]; else { tot += x * m[k]; n += m[k]; if(coteDoute(p[0], p[1])) dts += m[k]; }
+    if(x == null) inc += m[k]; else if(coteDoute(p[0], p[1])) dts += m[k]; else { tot += x * m[k]; n += m[k]; }
   }
   return { tot: tot, inc: inc, n: n, dt: dts };
 }
@@ -6345,8 +6348,8 @@ function coteSomme(m){
 function cvgVal(id, v){ var x = coteVal(id, v); return (typeof x === 'number') ? x : null; }
 function cvgSpan(id, v){
   var x = cvgVal(id, v), d = x != null && coteDoute(id, v);
-  return '<span class="cvgV' + (v === 'r' ? ' r' : '') + (x != null && x >= COTE_SEUIL ? ' haut' : '') + (d ? ' dt' : '') + '"' +
-         (x == null ? ' hidden' : '') + '>' + (v === 'r' ? '<i>R</i>' : '') + (x != null ? eur(x) + (d ? '?' : '') : '') + '</span>';
+  return '<span class="cvgV' + (v === 'r' ? ' r' : '') + (x != null && !d && x >= COTE_SEUIL ? ' haut' : '') + (d ? ' dt' : '') + '"' +
+         (x == null ? ' hidden' : '') + '>' + (v === 'r' ? '<i>R</i>' : '') + (x != null ? (d ? '?' : eur(x)) : '') + '</span>';
 }
 function cvgVars(c){
   var vs = stkVars(c), l = [vs.indexOf('h') >= 0 && vs.indexOf('n') < 0 ? 'h' : 'n'];
@@ -6437,13 +6440,15 @@ async function sheetCoteScan(){
     for(var v in parId[ids[i]]){
       var x = coteVal(c.i, v);
       if(x == null){ if(cotes[c.i] || coteEchec[c.i]) inc++; continue; }
-      if(x >= COTE_SEUIL) res.push({ c: c, v: v, q: parId[ids[i]][v], x: x });
+      var dt5 = coteDoute(c.i, v);
+      if(x >= COTE_SEUIL || dt5) res.push({ c: c, v: v, q: parId[ids[i]][v], x: x, d: dt5 });
     }
   }
-  res.sort(function(a, b){ return b.x - a.x; });
+  res.sort(function(a, b){ return (a.d - b.d) || (b.x - a.x); });
+  var nDt = res.filter(function(o){ return o.d; }).length;
   var h = '<div class="shS">' + (coteScanStop ? 'Arrêté : ' + fait + ' cartes lues sur ' + ids.length + '. ' : ids.length + ' cartes lues. ') +
-          res.length + ' à ' + eur(COTE_SEUIL) + ' ou plus' + (inc ? ' · ' + inc + ' sans cote' : '') + '.' +
-          (res.some(function(o){ return coteDoute(o.c.i, o.v); }) ? ' Une cote suivie de « ? » est à vérifier sur Cardmarket (écart avec TCGplayer).' : '') + '</div>';
+          (res.length - nDt) + ' à ' + eur(COTE_SEUIL) + ' ou plus' + (inc ? ' · ' + inc + ' sans cote' : '') + '.' +
+          (nDt ? ' En fin de liste, ' + nDt + ' cote' + (nDt > 1 ? 's' : '') + ' incohérente' + (nDt > 1 ? 's' : '') + ' (« ? ») à vérifier sur Cardmarket.' : '') + '</div>';
   h += '<div class="fld">';
   for(var r=0;r<res.length;r++){
     var o = res[r], si = setInfo(rootSet(o.c.s)), bx = boxOf(o.c.s);

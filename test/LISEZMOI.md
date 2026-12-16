@@ -36,3 +36,4 @@ Exports fournis par Thomas, utilisés pour les tests Playwright (jamais lus par 
 - `t_cm_lien.py` (5.00) : bouton Cardmarket → page exacte (idProduct), repli recherche pour sm115 et mcd26.
 - `t_cote_vignettes.py` (5.02) : cote sur les vignettes de la grille sv8 (lecture paresseuse : demandes seulement pour les vignettes visibles) et dans les résultats de recherche « Dracaufeu ».
 - `t_lot_cm.py` (5.03) : boutons Cardmarket sur chaque carte d'un lot (fiche d'un lot vendu de l'Historique + « Cartes du lot » d'un lot en vitrine), page exacte, la fiche reste ouverte et les quantités ne bougent pas.
+- `t_cote_doute.py` (5.04) : cote incohérente (Chochodile sv8-29) : « ? » sans chiffre sur la vignette et dans la fiche, scan avec les cotes incohérentes en fin de liste.
