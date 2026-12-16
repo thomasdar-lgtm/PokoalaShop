@@ -919,7 +919,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '5.04';
+var APP_VERSION = '5.05';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -5643,7 +5643,9 @@ function cmHtml(c){
 /* 5.00 : page exacte de la carte (numero de produit Cardmarket donne par
    TCGdex avec la cote, voir coteLire). Recherche par nom + numero seulement
    si TCGdex ne connait pas la carte ou ne repond pas en 4 s. */
-function cmProduit(p){ return 'https://www.cardmarket.com/fr/Pokemon/Products?idProduct=' + encodeURIComponent(p); }
+/* 5.05 : filtres d'offres appliques sans connexion : language=2 (francais),
+   minCondition=2 (Near Mint ou mieux) ; memes parametres que cmRecherche */
+function cmProduit(p){ return 'https://www.cardmarket.com/fr/Pokemon/Products?idProduct=' + encodeURIComponent(p) + '&language=2&minCondition=2'; }
 function cmRecherche(c){
   var q = encodeURIComponent((c.n + ' ' + (c.u || '')).trim());
   return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + q + '&language=2&minCondition=2';

@@ -17,7 +17,7 @@ F={f['id']:f for f in stk['fichiers']}
 F['lotsC']={'name':'pks_cindy.json','modifiedTime':'2026-11-07T14:05:00.000Z','data':{'v':'4.90','who':'cindy','count':len(lots),'lots':lots}}
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',8784),functools.partial(H,directory=ROOT))
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',8786),functools.partial(H,directory=ROOT))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 def drive(route):
     r=route.request; u=urlparse(r.url)
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     ctx.route('**/accounts.google.com/**',lambda r:r.fulfill(status=200,body=''))
     ctx.add_init_script("localStorage.setItem('pks_tk',JSON.stringify({t:'TOK',e:Date.now()+3600e3}));localStorage.setItem('pks_who','cindy');localStorage.setItem('pks_dev','mvdtytc1vf7kr7');localStorage.setItem('pks_devnom','Oppo');localStorage.setItem('pks_devok','mvdtytc1vf7kr7');")
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8784/index.html'); pg.wait_for_timeout(7000)
+    pg.goto('http://127.0.0.1:8786/index.html'); pg.wait_for_timeout(7000)
     pg.click('.nv[data-t="histo"]'); pg.wait_for_timeout(1500)
     g=pg.evaluate("(function(){var g=histoGroups();for(var i=0;i<g.length;i++)for(var j=0;j<g[i].items.length;j++){var l=g[i].items[j];if(l.cards&&Object.keys(l.cards).length>2)return [g[i].key,l.id];}return null})()")
     pg.locator('[data-histo="%s"]'%g[0]).first.click(); pg.wait_for_timeout(800)
