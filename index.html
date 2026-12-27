@@ -472,14 +472,23 @@ border-radius:13px;padding:9px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:gr
    variantes actives) pour que l'ouverture/fermeture d'une variante ne fasse
    jamais changer la taille de l'overlay, et assez haute pour les 6 variantes
    possibles sans avoir a faire defiler. */
-.shVWrap{margin:0 18px 12px;border:1px solid var(--bd);border-radius:10px;height:222px;overflow-y:auto}
-.shVHead{display:grid;grid-template-columns:52px repeat(3,1fr);gap:4px;padding:8px 9px 5px;
+.shVWrap{margin:0 18px 12px;border:1px solid var(--bd);border-radius:10px}
+.shVHead{display:grid;grid-template-columns:96px repeat(3,1fr);gap:4px;padding:8px 9px 5px;
 font-size:9px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--tx3);text-align:center}
 .shVHead span:first-child{text-align:left}
-.shVr{display:grid;grid-template-columns:52px repeat(3,1fr);gap:4px;align-items:center;
+.shVr{display:grid;grid-template-columns:96px repeat(3,1fr);gap:4px;align-items:center;
 padding:5px 9px;border-top:1px solid var(--bd)}
 .shVrN{font-size:11.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shVrC{display:flex;align-items:center;justify-content:center;gap:3px}
+.shVrT{display:flex;align-items:center;gap:6px;min-width:0;height:28px;padding:0 8px 0 4px;border-radius:8px;border:1px solid var(--bd);
+background:var(--surf2);color:var(--tx2);font-family:inherit;text-align:left;cursor:pointer;opacity:.75}
+.shVrT .pl{display:flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;border-radius:50%;
+background:var(--surf3);color:var(--tx2);font-size:11px;font-weight:900}
+.shVrT.on{opacity:1;border-color:var(--blu);background:rgba(56,139,253,.13);color:var(--tx)}
+.shVrT.on .pl{background:var(--blu);color:#fff}
+.shVrT:active{border-color:var(--blu)}
+.shVr.off .shVrC{visibility:hidden}
+.shVrT.on.vp{color:#c98a82}.shVrT.on.vm{color:#a796cf}.shVrT.on.vc{color:#bfa874}
 .shVrC button{width:22px;height:22px;border-radius:6px;border:1px solid var(--bd);background:#0c1428;
 color:var(--tx);font-size:14px;font-weight:800;cursor:pointer;flex:none;line-height:1;padding:0}
 .shVrC .qv{min-width:16px;text-align:center;font-size:12.5px;font-weight:900;flex:none}
@@ -919,7 +928,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '5.05';
+var APP_VERSION = '5.06';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -7307,11 +7316,15 @@ function sheetStkCard(id, garder){
   if(big.length) h += '<img class="shImg" src="' + esc(big[0]) + '" alt="" ' +
       'data-cs="' + esc(JSON.stringify(big)) + '" data-ci="0" onerror="cardImgErr(this)" ' +
       'data-stkzoom="' + esc(c.i) + '">';
-  var solo = vs.length === 1;
+  /* 5.06 : une seule liste avec les 6 variantes ; le nom est l'interrupteur
+     (data-stkvt, meme regle qu'avant : une variante qui a des exemplaires ne
+     se desactive pas). Variante inactive : quantites masquees (visibility,
+     la hauteur ne bouge pas), rien n'est efface. */
   h += '<div class="shVWrap"><div class="shVHead"><span></span><span>NM</span><span>Joué</span><span>Abîmé</span></div>';
-  for(var i=0;i<vs.length;i++){
-    var v = vs[i];
-    h += '<div class="shVr"><b class="shVrN' + (VAR_RARE[v] && !solo ? ' v' + v : '') + '">' + (solo ? 'Total' : esc(VAR_LBL[v])) + '</b>';
+  for(var i=0;i<all.length;i++){
+    var v = all[i], on = vs.indexOf(v) >= 0;
+    h += '<div class="shVr' + (on ? '' : ' off') + '"><button class="shVrN shVrT' + (VAR_RARE[v] ? ' v' + v : '') + (on ? ' on' : '') +
+         '" data-stkvt="' + esc(id) + '|' + v + '" aria-pressed="' + on + '"><span class="pl">' + (on ? '✓' : '+') + '</span>' + esc(VAR_LBL[v]) + '</button>';
     for(var e=0;e<ETS.length;e++){
       var et = ETS[e][0];
       h += '<div class="shVrC"><button data-stkd="' + esc(id) + '|' + v + '|' + et + '|-1">−</button>' +
@@ -7331,15 +7344,6 @@ function sheetStkCard(id, garder){
   h += '<div class="acts" style="margin-bottom:9px"><button class="aBtn' +
        (stkOv[id] != null ? '' : ' ghost') + '" data-stkreset="' + esc(id) +
        '"' + (stkOv[id] != null ? '' : ' disabled') + '>Rétablir les variantes d\'origine</button></div>';
-  h += '<div class="addTit">Versions de cette carte</div><div class="addV">';
-  for(var m=0;m<all.length;m++){
-    var va = all[m], actif = vs.indexOf(va) >= 0, qa = stkVarQ(id, va);
-    h += '<button class="addB' + (actif ? ' on' : '') + (actif && qa ? ' plein' : '') +
-         '" data-stkvt="' + esc(id) + '|' + va + '">' +
-         '<span class="pl">' + (actif ? '✓' : '+') + '</span>' + VAR_FULL[va] +
-         '<span class="qn' + (qa ? '' : ' ghost') + '">' + (qa || 0) + '</span></button>';
-  }
-  h += '</div>';
   if(garder) openSheetKeep(h); else openSheet(h);
   coteRemplir($('shCote'), function(){ var z = $('shCote'); if(z) z.outerHTML = coteEntete(id, vs); });
   var b = document.getElementById('shBack');
