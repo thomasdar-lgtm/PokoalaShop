@@ -928,7 +928,7 @@ if(ok)document.documentElement.className+=' sess';}catch(e){}})();
 
 <script>
 'use strict';
-var APP_VERSION = '5.06';
+var APP_VERSION = '5.07';
 var CLIENT_ID = '794515583920-a9togbole8fr9njjsrjt0f1cq6utaent.apps.googleusercontent.com';
 var SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 var PREFIX = 'pks_';
@@ -6329,17 +6329,23 @@ function coteDate(id){
 }
 /* 4.99 : fiche carte, a droite du nom : valeur(s), date du releve, bouton Cardmarket */
 function coteEntete(id, vs){
-  var e = cotes[id], h = '<div class="coteH" id="shCote"><div class="coteHv">';
-  var lst = vs.filter(function(v){ return v === 'n' || v === 'h' || v === 'r'; });
-  if(!lst.length) lst = vs.slice(0, 1);
+  /* 5.07 : les pastilles ne dependent plus des variantes activees (activer
+     Holo ajoutait une ligne et faisait descendre toute la fiche) : valeur de
+     la carte (N, ou H si la carte est holo d'origine) + R si elle a une
+     reverse d'origine. La date et le bouton gardent leur place avant la
+     lecture de la cote : la hauteur de l'en-tete ne bouge jamais. */
+  var e = cotes[id], c0 = cdbById[id], md = c0 ? masqueDefaut(c0) : VAR_BIT.n, h = '<div class="coteH" id="shCote"><div class="coteHv">';
+  var lst = [(md & VAR_BIT.n) || !(md & VAR_BIT.h) ? 'n' : 'h'];
+  if(md & VAR_BIT.r) lst.push('r');
   for(var i=0;i<lst.length;i++){
     var x = coteVal(id, lst[i]), d = coteDoute(id, lst[i]);
     h += '<span class="cote' + (coteHaut(id, lst[i]) ? ' haut' : '') + (x == null ? ' inc' : '') + (d ? ' dt' : '') +
          '" data-cote="' + esc(id) + '|' + lst[i] + '"' + (d ? ' title="Cote incohérente : à vérifier sur Cardmarket"' : '') + '>' +
          (lst.length > 1 ? '<i>' + (lst[i] === 'r' ? 'R' : (lst[i] === 'h' ? 'H' : 'N')) + '</i>' : '') + coteTxt(x, d) + '</span>';
   }
-  h += (e ? '<small' + (coteEchec[id] ? ' class="off" title="hors ligne"' : '') + '>' + esc(dt(e.d || new Date(e.t).toISOString())) + '</small>' : '') + '</div>';
+  h += '<small' + (e && coteEchec[id] ? ' class="off" title="hors ligne"' : '') + '>' + (e ? esc(dt(e.d || new Date(e.t).toISOString())) : '&nbsp;') + '</small></div>';
   if(e && e.p) h += '<a class="cmBtn" href="' + cmProduit(e.p) + '" target="_blank" rel="noopener" aria-label="Voir sur Cardmarket"><img src="' + CM_LOGO + '" alt=""></a>';
+  else if(c0 && coteIds(c0).length) h += '<span class="cmBtn" style="visibility:hidden"></span>';
   return h + '</div>';
 }
 /* valeur d'une liste de cles id|v|e -> quantite */

@@ -38,3 +38,4 @@ Exports fournis par Thomas, utilisés pour les tests Playwright (jamais lus par 
 - `t_lot_cm.py` (5.03) : boutons Cardmarket sur chaque carte d'un lot (fiche d'un lot vendu de l'Historique + « Cartes du lot » d'un lot en vitrine), page exacte, la fiche reste ouverte et les quantités ne bougent pas.
 - `t_cote_doute.py` (5.04) : cote incohérente (Chochodile sv8-29) : « ? » sans chiffre sur la vignette et dans la fiche, scan avec les cotes incohérentes en fin de liste.
 - `t_fiche_variantes.py` (5.06) : fiche carte — 6 variantes dans une seule liste, activer/désactiver Reverse par son nom, refus de désactiver une variante qui a des exemplaires.
+- `t_fiche_cote_fixe.py` (5.07) : position de l'image de la fiche carte mesurée à l'ouverture, après lecture de la cote, après Holo activé/désactivé et Reverse : décalage 0 px.
